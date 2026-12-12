@@ -236,12 +236,12 @@ else:
     source = replace_once(
         source,
         '"• **Community Hub**: Browse and download pre-built city indexes directly into your local database. This saves you hours of processing time.\\n\\n"',
-        '"• **Local bundles**: Import and export compatible .netryx index files without an account.\n\n"',
+        '"• **Local bundles**: Import and export compatible .netryx index files without an account.\\n\\n"',
         "help guide local bundles",
     )
     source = replace_once(
         source,
-        '"• **Contributing**: Have a GPU and the time to index your neighborhood? Use the \'Upload\' button in the Community Hub to share your index with the world.\n\n"',
+        '"• **Contributing**: Have a GPU and the time to index your neighborhood? Use the \'Upload\' button in the Community Hub to share your index with the world.\\n\\n"',
         "",
         "help guide remote contribution",
     )
