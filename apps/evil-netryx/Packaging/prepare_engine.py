@@ -3,6 +3,7 @@
 from pathlib import Path
 import os
 import re
+import stat
 import sys
 import tempfile
 
@@ -14,25 +15,20 @@ def replace_once(text, old, new, label):
     return text.replace(old, new, 1)
 
 
-def atomic_write(path, content):
-    path = Path(path)
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-            handle.write(content)
-        os.replace(temporary, path)
-    except BaseException:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise
-
-
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("Usage: prepare_engine.py <packaged-engine-directory>")
+    if os.environ.get("TPLUS_LOCO_BUILD_STAGING") != "1":
+        raise SystemExit("Refusing to patch an arbitrary checkout. Run Packaging/build_app.sh.")
     engine = Path(sys.argv[1]).expanduser().resolve()
+    if (
+        engine.name != "TPlusLocoEngine"
+        or engine.parent.name != "Resources"
+        or engine.parent.parent.name != "Contents"
+        or engine.parent.parent.parent.name != "T+ Loco.app"
+        or not any(parent.name.startswith(".tplus-loco-build.") for parent in engine.parents)
+    ):
+        raise SystemExit(f"Refusing to patch outside a T+ Loco staging bundle: {engine}")
     main_file = engine / "test_super.py"
     if not main_file.is_file():
         raise SystemExit(f"Missing engine entry point: {main_file}")
@@ -157,6 +153,31 @@ else:
         if self._job_running():'''
     source = replace_once(source, demo_doc, demo_disabled, "hosted demo action")
 
+    # The first-run tour must not direct users to the disabled hosted demo or Hub.
+    demo_tour = '''            ("Try the demo",
+             "The quickest way to see Netryx work: this loads a small sample index of "
+             "central Moscow and a sample photo taken there. Then press Run Search and "
+             "watch it find the spot.\\n\\n"
+             "The first time, the sample index (about 180 MB) downloads from the Community Hub.",
+             lambda: self.demo_frame),
+'''
+    source = replace_once(source, demo_tour, "", "disabled demo tour step")
+    hub_tour = '''            ("Step 1 · Community Hub",
+             "The quickest way to start: download a ready-made index that someone else "
+             "built, such as New York or Moscow.\\n\\n"
+             "Once downloaded it becomes the active index, and its area fills in step 2.",
+             lambda: self.hub_btn),
+'''
+    source = replace_once(source, hub_tour, "", "disabled hub tour step")
+    source = replace_once(source, "outlined in purple.", "outlined in red.", "tour accent wording")
+    source = replace_once(source, "The purple line under the button", "The red line under the button", "progress accent wording")
+    source = replace_once(
+        source,
+        "Uploading to the Community Hub needs a free Hugging Face token, entered here.",
+        "Local .netryx files can be shared directly. Import a file someone sent you or export your active index.",
+        "local sharing tour wording",
+    )
+
     ui_branding = {
         '"Welcome to Netryx Astra"': '"Welcome to T+ Loco"',
         '"Netryx finds where a street-level photo was taken by comparing it with "': '"T+ Loco finds where a street-level photo was taken by comparing it with "',
@@ -176,9 +197,43 @@ else:
         '"Netryx is built on a global-to-local visual search pipeline.': '"T+ Loco is built on a global-to-local visual search pipeline.',
         '"When you run a search, Netryx goes through three distinct stages': '"When you run a search, T+ Loco goes through three distinct stages',
         '".netryx_tour_v2_seen"': '".tplus_loco_tour_seen"',
+        '"or download one from the Community Hub."': '"or import a local .netryx index file."',
+        '"⚠ No index selected. Select one in step 1 or download one from the Community Hub."': '"⚠ No index selected. Select one in step 1 or import a local .netryx index file."',
+        '"Step 1: select an index or download one from the Community Hub, or press Try the demo."': '"Step 1: select an existing index or import a local .netryx index file."',
+        '"Welcome to Netryx Astra"': '"Welcome to T+ Loco"',
+        '"Netryx finds where a street-level photo was taken by comparing it with "': '"T+ Loco finds where a street-level photo was taken by comparing it with "',
+        '"The quickest way to see Netryx work: this loads a small sample index of "': '"The quickest way to see T+ Loco work: this loads a small sample index of "',
+        '"Create an index: build an index for a new area yourself. Netryx downloads "': '"Create an index: build an index for a new area yourself. T+ Loco downloads "',
+        '"Netryx is built on a global-to-local visual search pipeline.': '"T+ Loco is built on a global-to-local visual search pipeline.',
+        '"When you run a search, Netryx goes through three distinct stages': '"When you run a search, T+ Loco goes through three distinct stages',
+        '“The Astra Search Pipeline”': '“The T+ Loco Search Pipeline”',
     }
     for old, new in ui_branding.items():
         source = replace_once(source, old, new, "remaining visible UI branding")
+
+    # Keep every remaining upstream purple accent inside the red T+ palette.
+    for old_color, new_color in {
+        "#8b5cf6": "#d10b2f", "#7c3aed": "#850019",
+        "#a78bfa": "#ff3152", "#5b21b6": "#650d22",
+    }.items():
+        source = source.replace(old_color, new_color)
+
+    # Prevent direct access to the disabled remote Hub even if a hidden widget
+    # or an old callback is invoked programmatically.
+    source = replace_once(
+        source,
+        "    def show_community_hub(self):\\n",
+        '    def show_community_hub(self):\\n        if not HUB_AVAILABLE:\\n            self._set_status("Remote Community Hub is disabled in this private build.")\\n            return\\n',
+        "remote Hub window guard",
+    )
+
+    # Keep the local index selector and help guide truthful in the private build.
+    source = replace_once(
+        source,
+        '"No indexes found. Build one in Create mode, "',
+        '"No indexes found. Build one in Create mode, "',
+        "empty index status",
+    )
 
     mixvpr_file = engine / "mixvpr_utils.py"
     mixvpr_source = None
@@ -196,18 +251,128 @@ else:
     MODELS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "T+ Loco", "models_mixvpr")'''
         mixvpr_source = replace_once(mixvpr_source, old_models, new_models, "MixVPR data directory")
 
+    # Patch local bundle helpers in the packaged copy only. This fixes MixVPR
+    # export discovery and prevents untrusted bundle IDs from escaping indexes/.
+    hub_file = engine / "netryx_hub.py"
+    if not hub_file.is_file():
+        raise SystemExit("Missing netryx_hub.py; local .netryx import/export cannot be packaged.")
+    hub_source = hub_file.read_text(encoding="utf-8")
+    old_desc = '''    # Try both possible descriptor filenames
+    descs_path = os.path.join(index_dir, "megaloc_descriptors.npy")
+    if not os.path.exists(descs_path):
+        descs_path = os.path.join(index_dir, "cosplace_descriptors.npy")'''
+    new_desc = '''    # Support both current encoders and legacy CosPlace-named indexes.
+    descriptor_candidates = (
+        ("megaloc_descriptors.npy", "MegaLoc"),
+        ("mixvpr_descriptors.npy", "MixVPR"),
+        ("cosplace_descriptors.npy", "MixVPR"),
+    )
+    descs_path = None
+    descriptor_model = None
+    for filename, model_name in descriptor_candidates:
+        candidate = os.path.join(index_dir, filename)
+        if os.path.isfile(candidate):
+            descs_path, descriptor_model = candidate, model_name
+            break
+    if descs_path is None:
+        raise FileNotFoundError(f"No supported descriptor file found in {index_dir}")'''
+    hub_source = replace_once(hub_source, old_desc, new_desc, "bundle descriptor discovery")
+    hub_source = replace_once(
+        hub_source,
+        '"raw_descriptor_dim": 8448,',
+        '"raw_descriptor_dim": 8448 if descriptor_model == "MegaLoc" else int(desc_dim),',
+        "bundle raw descriptor dimension",
+    )
+    old_model = '''        "descriptor_model": "MegaLoc" if os.path.exists(
+            os.path.join(index_dir, "megaloc_descriptors.npy")
+        ) else "MixVPR",'''
+    hub_source = replace_once(hub_source, old_model, '        "descriptor_model": descriptor_model,', "bundle model metadata")
+
+    extract_start = hub_source.index("def extract_bundle(")
+    extract_end = hub_source.index("# ─────────────────────────────────────────────────────────────────\\n# Hugging Face Hub integration", extract_start)
+    safe_extract = '''def extract_bundle(bundle_path, index_dir):
+    """Safely import a local .netryx bundle into the app's indexes directory."""
+    with zipfile.ZipFile(bundle_path, "r") as zf:
+        names = set(zf.namelist())
+        required = {"manifest.json", "descriptors.npy", "metadata.npz"}
+        missing = required - names
+        if missing:
+            raise ValueError(f"Invalid .netryx bundle; missing: {', '.join(sorted(missing))}")
+
+        manifest = json.loads(zf.read("manifest.json"))
+        if not isinstance(manifest, dict):
+            raise ValueError("Invalid .netryx manifest: expected an object.")
+        for field in ("name", "center_lat", "center_lon", "radius_km", "num_entries", "descriptor_dim"):
+            if field not in manifest:
+                raise ValueError(f"Invalid .netryx manifest: missing {field}.")
+
+        raw_index_id = manifest.get("index_id")
+        try:
+            index_id = str(uuid.UUID(str(raw_index_id))) if raw_index_id else str(uuid.uuid4())
+        except (ValueError, TypeError, AttributeError):
+            # Old or malformed IDs get a fresh safe UUID; never use archive text as a path.
+            index_id = str(uuid.uuid4())
+
+        indexes_root = os.path.join(index_dir, "indexes")
+        os.makedirs(indexes_root, exist_ok=True)
+        final_dir = os.path.join(indexes_root, index_id)
+        if os.path.exists(final_dir):
+            raise FileExistsError(f"Index {index_id} is already present.")
+
+        staging_dir = tempfile.mkdtemp(prefix=f".{index_id}.import-", dir=indexes_root)
+        try:
+            descriptor_name = (
+                "mixvpr_descriptors.npy"
+                if str(manifest.get("descriptor_model", "")).lower() == "mixvpr"
+                else "megaloc_descriptors.npy"
+            )
+            file_mapping = {
+                "descriptors.npy": descriptor_name,
+                "metadata.npz": "metadata.npz",
+                "pca_model.pkl": "megaloc_pca.pkl",
+                "index_info.txt": "index_info.txt",
+            }
+            for src_name, dst_name in file_mapping.items():
+                if src_name in names:
+                    dst_path = os.path.join(staging_dir, dst_name)
+                    with zf.open(src_name) as src, open(dst_path, "wb") as dst:
+                        shutil.copyfileobj(src, dst, length=16 * 1024 * 1024)
+
+            manifest["index_id"] = index_id
+            with open(os.path.join(staging_dir, "manifest.json"), "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle, indent=2)
+
+            # Publish only after every file has been extracted successfully.
+            os.replace(staging_dir, final_dir)
+        except BaseException:
+            shutil.rmtree(staging_dir, ignore_errors=True)
+            raise
+
+    print("[HUB] Bundle loaded. Ready to search.")
+    return manifest
+
+
+'''
+    hub_source = hub_source[:extract_start] + safe_extract + hub_source[extract_end:]
+    compile(hub_source, str(hub_file), "exec")
+
     # Validate all patched Python before touching either packaged file.
     compile(source, str(main_file), "exec")
+    compile(hub_source, str(hub_file), "exec")
     if mixvpr_source is not None:
         compile(mixvpr_source, str(mixvpr_file), "exec")
 
     # Stage both files first. The source checkout is never modified.
     staged = []
     try:
-        for path, content in [(main_file, source)] + ([(mixvpr_file, mixvpr_source)] if mixvpr_source is not None else []):
+        files_to_write = [(main_file, source), (hub_file, hub_source)]
+        if mixvpr_source is not None:
+            files_to_write.append((mixvpr_file, mixvpr_source))
+        for path, content in files_to_write:
             fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
             with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
                 handle.write(content)
+            os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
             staged.append((Path(temporary), path))
         for temporary, destination in staged:
             os.replace(temporary, destination)
