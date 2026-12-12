@@ -42,7 +42,7 @@ The packaged build disables the upstream hosted sample demo and remote Community
 
 T+ Loco is not fully offline. Depending on the selected model and workflow, it may still use Google Street View/map imagery, Hugging Face or PyTorch Hub model downloads, and Google Drive for optional MixVPR weights. These are third-party service dependencies, not the original Community Hub feature.
 
-**Import safety:** only import `.netryx` files from sources you trust. Legacy index metadata can contain NumPy object arrays, which use Python pickle during normal engine loading; path traversal and duplicate-overwrite risks are mitigated, but this does not make arbitrary untrusted bundles safe.
+**Import safety:** only import `.netryx` files from sources you trust. Imports reject duplicate ZIP entries, unexpected members, symbolic links, oversized manifests, and bundles that exceed available disk space. Legacy index metadata can contain NumPy object arrays, which use Python pickle during normal engine loading; these checks do not make arbitrary untrusted bundles safe.
 
 ## Runtime limitations
 
