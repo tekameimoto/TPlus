@@ -253,6 +253,20 @@ else:
              "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # Recolor hard-coded subwindow accents/backgrounds as well as the main palette.
+    hardcoded_palette = {
+        "#0a0a0f": "#080507", "#1a1a2e": "#13090c",
+        "#12121a": "#17070b", "#2d2d3f": "#210b11",
+        "#252538": "#351018", "#11111a": "#13090c",
+        "#23233a": "#210b11", "#1e3a5f": "#850019",
+        "#1e3a8a": "#850019", "#2d4a6f": "#351018",
+        "#0f2a4f": "#13090c", "#3b82f6": "#d10b2f",
+        "#00ff9d": "#ff3152", "#ffd700": "#ff3152",
+        "#f3f4f6": "#fff1f3", "#9ca3af": "#b78b94",
+    }
+    for old_color, new_color in hardcoded_palette.items():
+        source = source.replace(old_color, new_color)
+
     # MASt3R is a shared singleton. Serialize its forward calls across the
     # parallel search-region threads to avoid overlapping MPS/CUDA inference.
     source = replace_once(
