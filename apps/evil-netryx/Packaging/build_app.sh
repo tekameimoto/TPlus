@@ -11,38 +11,55 @@ fi
 SOURCE_DIR="$(cd "$SOURCE_DIR" && pwd)"
 PYTHON="$SOURCE_DIR/venv/bin/python"
 if [[ ! -x "$PYTHON" ]]; then
-  echo "Missing $PYTHON. Run the engine setup first; this build requires its Python 3.10–3.12 environment." >&2
+  echo "Missing $PYTHON. Run the engine setup first; Python 3.10–3.12 is required." >&2
   exit 1
 fi
-"$PYTHON" -c 'import sys, tkinter, torch, torchvision, PIL, numpy, cv2, aiohttp, tkintermapview, sklearn, requests, huggingface_hub, safetensors, einops, timm; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
+
+# Check only dependencies needed by the local engine. The disabled remote Hub
+# must not be a mandatory dependency; netryx_hub.py already handles its absence.
+"$PYTHON" -c 'import sys, tkinter, torch, torchvision, PIL, numpy, cv2, aiohttp, tkintermapview, sklearn, requests, safetensors, einops, timm; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
 
 APP="$PROJECT_ROOT/T+ Loco.app"
-CONTENTS="$APP/Contents"
+STAGE_ROOT="$(mktemp -d "$PROJECT_ROOT/.tplus-loco-build.XXXXXX")"
+STAGED_APP="$STAGE_ROOT/T+ Loco.app"
+BACKUP="$PROJECT_ROOT/.T+ Loco.previous.$$"
+CONTENTS="$STAGED_APP/Contents"
 RESOURCES="$CONTENTS/Resources"
 ENGINE="$RESOURCES/TPlusLocoEngine"
 MAST3R_SOURCE="$(dirname "$SOURCE_DIR")/mast3r"
 
-# Always rebuild from a clean bundle; never nest stale copies.
-rm -rf "$APP"
+cleanup() {
+  if [[ -d "$BACKUP" && ! -e "$APP" ]]; then
+    mv "$BACKUP" "$APP" || true
+  fi
+  rm -rf "$STAGE_ROOT"
+}
+trap cleanup EXIT
+
 mkdir -p "$CONTENTS/MacOS" "$RESOURCES"
 
+# Build in staging. The last known-good app is left untouched until validation passes.
 swiftc "$ROOT/Launcher/EVILNetryxLauncher.swift" -framework SwiftUI -framework AppKit -o "$CONTENTS/MacOS/TPlusLocoLauncher"
 
-# Copy only runtime files. Keep the existing venv for this same-Mac private build,
-# but exclude repository metadata, generated data, caches, and installer logs.
 rsync -a \
   --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' \
-  --exclude='.DS_Store' --exclude='netryx_data/' --exclude='installer.log' \
-  --exclude='*.pre-evil-*' \
+  --exclude='.DS_Store' --exclude='netryx_data/' --exclude='models_mixvpr/' \
+  --exclude='installer.log' --exclude='*.log' --exclude='*.pre-evil-*' \
   "$SOURCE_DIR/" "$ENGINE/"
 
 if [[ -d "$MAST3R_SOURCE/mast3r" && -d "$MAST3R_SOURCE/dust3r" ]]; then
   rsync -a --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' "$MAST3R_SOURCE/" "$RESOURCES/mast3r/"
 else
-  echo "Warning: MASt3R checkout not found beside the engine. MASt3R matching will need its normal model/dependency setup." >&2
+  echo "Warning: sibling MASt3R checkout not found; MASt3R-based matching may require setup." >&2
 fi
 
 python3 "$ROOT/Packaging/prepare_engine.py" "$ENGINE"
+"$PYTHON" -c 'import ast, pathlib; p=pathlib.Path(r"'"$ENGINE"'/test_super.py"); ast.parse(p.read_text(encoding="utf-8")); print("Packaged engine syntax check passed.")'
+"$PYTHON" -m py_compile "$ENGINE/test_super.py"
+if [[ -f "$ENGINE/mixvpr_utils.py" ]]; then
+  "$PYTHON" -m py_compile "$ENGINE/mixvpr_utils.py"
+fi
+find "$ENGINE" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -53,12 +70,29 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>T+ Loco</string>
 <key>CFBundleDisplayName</key><string>T+ Loco</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleShortVersionString</key><string>0.2.1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
 
+plutil -lint "$CONTENTS/Info.plist" >/dev/null
+test -x "$CONTENTS/MacOS/TPlusLocoLauncher"
+test -x "$ENGINE/venv/bin/python"
+test -f "$ENGINE/test_super.py"
+
+# Swap only after the complete staged bundle passes validation; restore on failure.
+if [[ -e "$APP" ]]; then
+  mv "$APP" "$BACKUP"
+fi
+if ! mv "$STAGED_APP" "$APP"; then
+  if [[ -e "$BACKUP" ]]; then mv "$BACKUP" "$APP"; fi
+  echo "Could not install staged app; previous app restored." >&2
+  exit 1
+fi
+rm -rf "$BACKUP"
+BACKUP=""
+
 echo "Built: $APP"
 echo "User data: ~/Library/Application Support/T+ Loco"
-echo "This is a private same-Mac build; the Python venv is not a portable runtime."
+echo "Private same-Mac build; the copied Python venv may contain machine-specific paths."
