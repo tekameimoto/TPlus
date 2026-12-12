@@ -29,7 +29,7 @@ for name, value in palette.items():
         raise SystemExit(f"Expected one UI palette declaration for {name}; found {count}. No changes written.")
 
 replacements = {
-    'master.title("Netryx Astra v2 | AI Geolocation")': 'master.title("EVIL T+ Netryx | AI Geolocation")',
+    'master.title("Netryx Astra v2 | AI Geolocation")': 'master.title("T+ Loco | Location Intelligence")',
     'text="Netryx Astra", font=(UI_FONT, fs(22), \'bold\')': 'text="EVIL T+", font=(UI_FONT, fs(22), \'bold\')',
     "background=[('selected', '#5b21b6')]": "background=[('selected', '#650d22')]",
 }
