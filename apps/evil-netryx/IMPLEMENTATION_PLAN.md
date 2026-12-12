@@ -14,6 +14,7 @@ Status: active private macOS packaging project on `evil-netryx-ui`. The SwiftUI 
 - Uses the engine's existing Python 3.10–3.12 virtual environment.
 - Checks core local runtime imports, including `huggingface_hub` for MASt3R model downloads; remote Community Hub actions remain disabled.
 - Applies branding and data-path edits only to the packaged engine copy.
+- Bundles the cached VPR-methods architecture for MixVPR when available; otherwise retains a documented Torch Hub cache fallback.
 - Stores app settings, indexes, and MixVPR weights in `~/Library/Application Support/T+ Loco/`.
 - Disables the hosted sample demo and remote Community Hub browse/search/download/upload controls; repairs MixVPR descriptor naming/export, synchronizes the selected encoder when loading indexes, rejects empty index builds, and makes bundle import path-safe and staged.
 - Keeps local `.netryx` bundle import/export available and preserves upstream attribution.
