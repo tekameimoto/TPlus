@@ -253,6 +253,21 @@ else:
              "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # MASt3R is a shared singleton. Serialize its forward calls across the
+    # parallel search-region threads to avoid overlapping MPS/CUDA inference.
+    source = replace_once(
+        source,
+        "mast3r_lock = threading.Lock()",
+        "mast3r_lock = threading.Lock()\nmast3r_inference_lock = threading.Lock()",
+        "MASt3R inference lock",
+    )
+    source = replace_once(
+        source,
+        "                                m3_matches0, m3_matches1, m3_conf = get_mast3r_matches(query_img_resize, crop_pil, mast3r)",
+        "                                with mast3r_inference_lock:\n                                    m3_matches0, m3_matches1, m3_conf = get_mast3r_matches(query_img_resize, crop_pil, mast3r)",
+        "serialize MASt3R inference",
+    )
+
     # Keep each progressive search result paired with the search region that
     # produced it; multiple search threads must not share a mutable UI context.
     source = replace_once(
