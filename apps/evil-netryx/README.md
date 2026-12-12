@@ -12,7 +12,7 @@ T+ Loco is the private T+ branded macOS packaging and presentation layer for an 
 Requirements: macOS 13+, Xcode Command Line Tools, and an engine checkout with its setup completed.
 
 ```sh
-NETRYX_SOURCE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
+TPLUS_LOCO_ENGINE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
 ```
 
 The output is `T+ Loco.app` at the T+ repository root. Runtime diagnostics are written to `~/Library/Application Support/T+ Loco/loco.log`. The builder:
@@ -36,7 +36,7 @@ No original developer-owned private API endpoint was identified in the reviewed 
 - The upstream MegaLoc model repository through PyTorch Hub on first model download.
 - Google Drive for optional MixVPR weights.
 
-The packaged T+ Loco build disables the upstream sample demo and remote Community Hub browse/search/download/upload actions, so it does not contact the original Netryx community namespace. Local index creation and local .netryx import/export remain enabled. Google Street View and upstream model-hosting services remain external dependencies because the geolocation pipeline requires their public data/model endpoints.
+The packaged T+ Loco build disables the upstream sample demo and remote Community Hub browse/search/download/upload actions, so it does not contact the original hosted community namespace. Local index creation and local .netryx import/export remain enabled. Google Street View and upstream model-hosting services remain external dependencies because the geolocation pipeline requires their public data/model endpoints.
 
 ## Runtime note
 This is a private same-Mac build, not yet a portable or notarized distribution. The copied Python virtual environment may contain machine-specific interpreter paths. The app must be built and tested on the Mac that will run it. Model downloads may still be required on first use.
