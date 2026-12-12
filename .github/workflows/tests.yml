@@ -38,6 +38,9 @@ jobs:
 
   tplus-loco:
     name: T+ Loco packaging patch smoke test
+    concurrency:
+      group: tplus-loco-smoke-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
