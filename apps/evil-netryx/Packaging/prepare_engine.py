@@ -253,6 +253,43 @@ else:
               "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # Ignore hidden/incomplete import staging directories and malformed indexes.
+    source = replace_once(
+        source,
+        '''    for index_id in os.listdir(indexes_dir):
+        index_path = os.path.join(indexes_dir, index_id)
+        manifest_path = os.path.join(index_path, "manifest.json")
+
+        if not os.path.isfile(manifest_path):
+            continue''',
+        '''    for index_id in os.listdir(indexes_dir):
+        if index_id.startswith("."):
+            continue
+        index_path = os.path.join(indexes_dir, index_id)
+        manifest_path = os.path.join(index_path, "manifest.json")
+
+        if not os.path.isdir(index_path) or not os.path.isfile(manifest_path):
+            continue
+        if not os.path.isfile(os.path.join(index_path, "metadata.npz")):
+            continue
+        if not any(os.path.isfile(os.path.join(index_path, filename)) for filename in
+                   ("megaloc_descriptors.npy", "mixvpr_descriptors.npy")):
+            continue''',
+        "ignore incomplete indexes during scan",
+    )
+    source = replace_once(
+        source,
+        '''    desc_path_check = os.path.join(index_path, desc_name)
+    if not os.path.isfile(desc_path_check):
+        raise FileNotFoundError(''',
+        '''    desc_path_check = os.path.join(index_path, desc_name)
+    if not os.path.isfile(os.path.join(index_path, "metadata.npz")):
+        raise FileNotFoundError(f"Index {index_id}: metadata.npz is missing.")
+    if not os.path.isfile(desc_path_check):
+        raise FileNotFoundError(''',
+        "validate metadata when loading index",
+    )
+
     # Loading an index must also synchronize the encoder used by the NEXT
     # indexing run. Upstream load_index() changed ACTIVE_ENCODER but left the
     # batch encoder and parts directory stale, which could mix descriptors.
