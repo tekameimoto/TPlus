@@ -415,6 +415,50 @@ else:
         "MASt3R prefetch cleanup",
     )
 
+    # Recover legacy MixVPR indexes created before encoder-specific filenames
+    # were fixed. Those 512-dim indexes were saved as megaloc_descriptors.npy.
+    old_load_encoder = '''    if encoder == "mixvpr" and not mixvpr_exists and megaloc_exists:
+        print(f"[INDEX] WARNING: manifest for {index_id} claims 'mixvpr' but "
+              f"only megaloc_descriptors.npy exists on disk. Using megaloc "
+              f"instead (the manifest is stale/wrong, not the data).")
+        encoder = "megaloc"
+    elif encoder != "mixvpr" and not megaloc_exists and mixvpr_exists:
+        print(f"[INDEX] WARNING: manifest for {index_id} claims '{encoder}' but "
+              f"only mixvpr_descriptors.npy exists on disk. Using mixvpr "
+              f"instead (the manifest is stale/wrong, not the data).")
+        encoder = "mixvpr"
+
+    if encoder == "mixvpr":
+        desc_name = "mixvpr_descriptors.npy"
+        ENCODER_USES_PCA = False
+    else:
+        desc_name = "megaloc_descriptors.npy"
+        ENCODER_USES_PCA = True'''
+    new_load_encoder = '''    legacy_misnamed_mixvpr = False
+    if encoder == "mixvpr" and not mixvpr_exists and megaloc_exists:
+        stored_dim = int(np.load(megaloc_path, mmap_mode="r").shape[1])
+        if stored_dim in (512, 4096):
+            legacy_misnamed_mixvpr = True
+            print(f"[INDEX] Recovered legacy MixVPR descriptors stored under the old MegaLoc filename.")
+        elif stored_dim == MEGALOC_RAW_DIM:
+            print(f"[INDEX] WARNING: manifest for {index_id} claims MixVPR but the descriptor dimension is MegaLoc; using MegaLoc.")
+            encoder = "megaloc"
+        else:
+            raise ValueError(
+                f"Index {index_id} has a legacy MixVPR manifest but an unsupported {stored_dim}-dim descriptor file. Rebuild this index with the current T+ Loco version."
+            )
+    elif encoder != "mixvpr" and not megaloc_exists and mixvpr_exists:
+        print(f"[INDEX] WARNING: manifest for {index_id} claims '{encoder}' but only mixvpr_descriptors.npy exists. Using MixVPR.")
+        encoder = "mixvpr"
+
+    if encoder == "mixvpr":
+        desc_name = "megaloc_descriptors.npy" if legacy_misnamed_mixvpr else "mixvpr_descriptors.npy"
+        ENCODER_USES_PCA = False
+    else:
+        desc_name = "megaloc_descriptors.npy"
+        ENCODER_USES_PCA = True'''
+    source = replace_once(source, old_load_encoder, new_load_encoder, "legacy MixVPR index recovery")
+
     # Correct the upstream index builder's encoder-specific output naming.
     # MixVPR descriptors must never be written under the MegaLoc filename, and
     # already-compact MixVPR descriptors must not be PCA-reduced a second time.
