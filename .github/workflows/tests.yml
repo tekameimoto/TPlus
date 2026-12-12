@@ -64,6 +64,11 @@ jobs:
           grep -q 'DEMO_INDEX_REPO = None' "$ENGINE/test_super.py"
           grep -q 'HUB_AVAILABLE = False' "$ENGINE/test_super.py"
           grep -q 'mixvpr_descriptors.npy' "$ENGINE/netryx_hub.py"
+          grep -q 'descriptor_filename = "mixvpr_descriptors.npy"' "$ENGINE/test_super.py"
+          grep -q 'No entries have valid coordinates' "$ENGINE/test_super.py"
+          grep -q 'built = build_compact_index' "$ENGINE/test_super.py"
+          grep -q 'self.encoder_var.set(ACTIVE_ENCODER)' "$ENGINE/test_super.py"
+          ! grep -q 'Try the demo' "$ENGINE/test_super.py"
           grep -q 'T+ Loco' "$ENGINE/test_super.py"
   windows:
     name: Compiler and installer (Windows)
