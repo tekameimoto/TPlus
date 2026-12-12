@@ -400,8 +400,8 @@ else:
     source = replace_once(source, old_encoder_sync, new_encoder_sync, "load-index encoder synchronization")
     source = replace_once(
         source,
-        "            loaded_manifest = load_index(picked_ids[0])",
-        "            loaded_manifest = load_index(picked_ids[0])\n            self.encoder_var.set(ACTIVE_ENCODER)",
+        "                loaded_manifest = load_index(picked_ids[0])",
+        "                loaded_manifest = load_index(picked_ids[0])\n                self.encoder_var.set(ACTIVE_ENCODER)",
         "index selector encoder display",
     )
     source = replace_once(
