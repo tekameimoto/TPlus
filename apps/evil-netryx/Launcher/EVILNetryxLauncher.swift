@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 @main
-struct EVILNetryxLauncherApp: App {
+struct TPlusLocoLauncherApp: App {
     var body: some Scene {
         WindowGroup { SplashView().frame(width: 720, height: 440).preferredColorScheme(.dark) }
             .windowStyle(.hiddenTitleBar)
@@ -30,15 +30,15 @@ struct SplashView: View {
                     Text("T+").font(.system(size: 112, weight: .black, design: .rounded)).tracking(-9)
                         .foregroundStyle(.white).shadow(color: .red.opacity(pulse ? 0.95 : 0.45), radius: pulse ? 28 : 10)
                         .scaleEffect(reveal ? 1 : 0.78).opacity(reveal ? 1 : 0)
-                    Text("EVIL").font(.system(size: 18, weight: .black, design: .monospaced)).tracking(9)
+                    Text("LOCO").font(.system(size: 18, weight: .black, design: .monospaced)).tracking(9)
                         .foregroundStyle(Color(red: 1, green: 0.12, blue: 0.18)).offset(y: 93).opacity(reveal ? 1 : 0)
                 }.frame(height: 245)
-                Text("NETRYX ASTRA V2").font(.system(size: 12, weight: .semibold, design: .monospaced))
+                Text("LOCATION INTELLIGENCE").font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .tracking(4).foregroundStyle(Color.white.opacity(0.48))
                 Button(action: launchEngine) {
                     HStack(spacing: 10) {
                         Image(systemName: "bolt.fill")
-                        Text(launched ? "LAUNCHING NETRYX" : "ENTER").tracking(3)
+                        Text(launched ? "LAUNCHING LOCO" : "ENTER").tracking(3)
                     }.font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white)
                      .padding(.horizontal, 30).padding(.vertical, 13)
                      .background(Color(red: 0.48, green: 0.015, blue: 0.045))
@@ -59,30 +59,44 @@ struct SplashView: View {
 
     private func launchEngine() {
         guard !launched else { return }
-        launched = true
+        let resources = Bundle.main.resourceURL!
+        let engine = resources.appendingPathComponent("NetryxEngine", isDirectory: true)
+        let script = engine.appendingPathComponent("test_super.py")
+        let python = engine.appendingPathComponent("venv/bin/python")
+        guard FileManager.default.isExecutableFile(atPath: python.path),
+              FileManager.default.fileExists(atPath: script.path) else {
+            showError("The packaged Python runtime or engine entry point is missing. Rebuild after running the engine setup.")
+            return
+        }
         do {
-            let engine = Bundle.main.resourceURL!.appendingPathComponent("NetryxEngine", isDirectory: true)
-            let script = engine.appendingPathComponent("test_super.py")
-            let python = engine.appendingPathComponent("venv/bin/python")
+            let support = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Application Support/T+ Loco", isDirectory: true)
+            try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+            var environment = ProcessInfo.processInfo.environment
+            environment["TPLUS_LOCO_DATA_DIR"] = support.path
+            environment["PYTHONUNBUFFERED"] = "1"
+
             let task = Process()
-            if FileManager.default.isExecutableFile(atPath: python.path) {
-                task.executableURL = python; task.arguments = [script.path]
-            } else {
-                task.executableURL = URL(fileURLWithPath: "/usr/bin/env"); task.arguments = ["python3", script.path]
-            }
+            task.executableURL = python
+            task.arguments = [script.path]
             task.currentDirectoryURL = engine
+            task.environment = environment
             task.standardOutput = FileHandle.standardOutput
             task.standardError = FileHandle.standardError
             try task.run()
+            launched = true
             NSApp.terminate(nil)
         } catch {
-            launched = false
-            let alert = NSAlert()
-            alert.messageText = "Netryx could not start"
-            alert.informativeText = "Check the bundled NetryxEngine folder and Python environment.\n\n\(error.localizedDescription)"
-            alert.alertStyle = .critical
-            alert.runModal()
+            showError("T+ Loco could not start:\n\(error.localizedDescription)")
         }
+    }
+
+    private func showError(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = "T+ Loco could not start"
+        alert.informativeText = message
+        alert.alertStyle = .critical
+        alert.runModal()
     }
 }
 
