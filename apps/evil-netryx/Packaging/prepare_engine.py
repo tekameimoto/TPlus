@@ -248,6 +248,34 @@ else:
               "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # Correct the upstream index builder's encoder-specific output naming.
+    # MixVPR descriptors must never be written under the MegaLoc filename, and
+    # already-compact MixVPR descriptors must not be PCA-reduced a second time.
+    source = replace_once(
+        source,
+        "    needs_pca = raw_dim > INDEX_TARGET_DIM",
+        '    COMPACT_PCA_PATH = None\n    needs_pca = build_encoder == "megaloc" and raw_dim > INDEX_TARGET_DIM',
+        "encoder-aware PCA selection",
+    )
+    source = replace_once(
+        source,
+        "    valid_idx = np.where(valid_mask)[0]",
+        '    valid_idx = np.where(valid_mask)[0]\n    if len(valid_idx) == 0:\n        print("[INDEX] ERROR: No entries have valid coordinates; refusing to publish an empty index.")\n        return False',
+        "empty index protection",
+    )
+    source = replace_once(
+        source,
+        '    COMPACT_DESCS_PATH = os.path.join(COMPACT_INDEX_DIR, "megaloc_descriptors.npy")',
+        '    descriptor_filename = "mixvpr_descriptors.npy" if build_encoder == "mixvpr" else "megaloc_descriptors.npy"\n    COMPACT_DESCS_PATH = os.path.join(COMPACT_INDEX_DIR, descriptor_filename)',
+        "encoder-specific descriptor filename",
+    )
+    source = replace_once(
+        source,
+        "        build_compact_index(status=build_status)\n        q.put(('status', f\\"Done! Index ready. {total_extracted} new entries added.\\"))",
+        "        built = build_compact_index(status=build_status)\n        if not built:\n            raise RuntimeError(\\"Index creation produced no usable entries. Check panorama coverage, downloads, and coordinate metadata.\\")\n        q.put(('status', f\\"Done! Index ready. {total_extracted} new entries added.\\"))",
+        "index build result handling",
+    )
+
     mixvpr_file = engine / "mixvpr_utils.py"
     mixvpr_source = None
     if mixvpr_file.is_file():
