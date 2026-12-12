@@ -13,7 +13,7 @@ Requirements: macOS 13+, Xcode Command Line Tools, Swift compiler, and an existi
 
 Build with:
 ```sh
-NETRYX_SOURCE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" ./Packaging/build_app.sh
+NETRYX_SOURCE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
 ```
 
 The app bundle is created at the T+ repository root as EVIL T+ Netryx.app. The launcher expects a working environment at NetryxEngine/venv/bin/python; otherwise it falls back to python3 on PATH. Model weights and MASt3R dependencies must already be installed.
