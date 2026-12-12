@@ -14,10 +14,16 @@ if [[ ! -x "$PYTHON" ]]; then
   echo "Missing $PYTHON. Run the engine setup first; Python 3.10–3.12 is required." >&2
   exit 1
 fi
+for required_file in netryx_hub.py mixvpr_utils.py; do
+  if [[ ! -f "$SOURCE_DIR/$required_file" ]]; then
+    echo "Missing required engine module: $required_file" >&2
+    exit 1
+  fi
+done
 
-# Check only dependencies needed by the local engine. The disabled remote Hub
-# must not be a mandatory dependency; netryx_hub.py already handles its absence.
-"$PYTHON" -c 'import sys, tkinter, torch, torchvision, PIL, numpy, cv2, aiohttp, tkintermapview, sklearn, requests, safetensors, einops, timm; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
+# Hugging Face Hub remains a model-weight transport for MASt3R; this does not
+# enable the disabled Netryx Community Hub feature or require a user token.
+"$PYTHON" -c 'import sys, tkinter, torch, torchvision, PIL, numpy, cv2, aiohttp, tkintermapview, sklearn, requests, huggingface_hub, safetensors, einops, timm; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
 
 APP="$PROJECT_ROOT/T+ Loco.app"
 STAGE_ROOT="$(mktemp -d "$PROJECT_ROOT/.tplus-loco-build.XXXXXX")"
@@ -53,12 +59,10 @@ else
   echo "Warning: sibling MASt3R checkout not found; MASt3R-based matching may require setup." >&2
 fi
 
-python3 "$ROOT/Packaging/prepare_engine.py" "$ENGINE"
+TPLUS_LOCO_BUILD_STAGING=1 python3 "$ROOT/Packaging/prepare_engine.py" "$ENGINE"
 "$PYTHON" -c 'import ast, pathlib; p=pathlib.Path(r"'"$ENGINE"'/test_super.py"); ast.parse(p.read_text(encoding="utf-8")); print("Packaged engine syntax check passed.")'
 "$PYTHON" -m py_compile "$ENGINE/test_super.py"
-if [[ -f "$ENGINE/mixvpr_utils.py" ]]; then
-  "$PYTHON" -m py_compile "$ENGINE/mixvpr_utils.py"
-fi
+"$PYTHON" -m py_compile "$ENGINE/mixvpr_utils.py" "$ENGINE/netryx_hub.py"
 find "$ENGINE" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 cat > "$CONTENTS/Info.plist" <<'PLIST'
