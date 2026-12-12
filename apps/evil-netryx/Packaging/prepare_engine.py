@@ -385,6 +385,22 @@ else:
         "imported index encoder display",
     )
 
+    source = replace_once(
+        source,
+        '''                except Exception as e:
+                    print(f"Stage 2 MASt3R error: {e}")''',
+        '''                except Exception as e:
+                    # A Stage-2 exception must not leave prefetch workers running.
+                    pool = locals().get("prefetch_pool")
+                    if pool is not None:
+                        try:
+                            pool.shutdown(wait=False, cancel_futures=True)
+                        except Exception:
+                            pass
+                    print(f"Stage 2 MASt3R error: {e}")''',
+        "MASt3R prefetch cleanup",
+    )
+
     # Correct the upstream index builder's encoder-specific output naming.
     # MixVPR descriptors must never be written under the MegaLoc filename, and
     # already-compact MixVPR descriptors must not be PCA-reduced a second time.
