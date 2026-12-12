@@ -47,7 +47,7 @@ trap cleanup EXIT
 mkdir -p "$CONTENTS/MacOS" "$RESOURCES"
 
 # Build in staging. The last known-good app is left untouched until validation passes.
-swiftc -target arm64-apple-macosx13.0 "$ROOT/Launcher/EVILNetryxLauncher.swift" -framework SwiftUI -framework AppKit -o "$CONTENTS/MacOS/TPlusLocoLauncher"
+swiftc -parse-as-library -target arm64-apple-macosx13.0 "$ROOT/Launcher/EVILNetryxLauncher.swift" -framework SwiftUI -framework AppKit -o "$CONTENTS/MacOS/TPlusLocoLauncher"
 
 rsync -a \
   --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' \
