@@ -440,6 +440,21 @@ else:
         "legacy MixVPR bundle detection",
     )
 
+    source = replace_once(
+        source,
+        '''    with open(manifest_path, "r") as f:
+        manifest = json.load(f)
+
+    # Normalize coverage fields -- Hub-built bundles use flat center_lat/''',
+        '''    with open(manifest_path, "r") as f:
+        manifest = json.load(f)
+    if not isinstance(manifest, dict):
+        raise ValueError(f"Index {index_id}: manifest.json must contain a JSON object.")
+
+    # Normalize coverage fields -- Hub-built bundles use flat center_lat/''',
+        "validate index manifest object",
+    )
+
     # Recover legacy MixVPR indexes created before encoder-specific filenames
     # were fixed. Those 512-dim indexes were saved as megaloc_descriptors.npy.
     old_load_encoder = '''    if encoder == "mixvpr" and not mixvpr_exists and megaloc_exists:
