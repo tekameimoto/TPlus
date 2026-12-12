@@ -157,7 +157,7 @@ else:
     demo_tour = '''            ("Try the demo",
              "The quickest way to see Netryx work: this loads a small sample index of "
              "central Moscow and a sample photo taken there. Then press Run Search and "
-             "watch it find the spot.\\n\\n"
+             "watch it find the spot.\n\n"
              "The first time, the sample index (about 180 MB) downloads from the Community Hub.",
              lambda: self.demo_frame),
 '''
@@ -206,7 +206,7 @@ else:
         '"Create an index: build an index for a new area yourself. Netryx downloads "': '"Create an index: build an index for a new area yourself. T+ Loco downloads "',
         '"Netryx is built on a global-to-local visual search pipeline.': '"T+ Loco is built on a global-to-local visual search pipeline.',
         '"When you run a search, Netryx goes through three distinct stages': '"When you run a search, T+ Loco goes through three distinct stages',
-        '“The Astra Search Pipeline”': '“The T+ Loco Search Pipeline”',
+        '("The Astra Search Pipeline",': '("The T+ Loco Search Pipeline",',
     }
     for old, new in ui_branding.items():
         source = replace_once(source, old, new, "remaining visible UI branding")
@@ -222,18 +222,31 @@ else:
     # or an old callback is invoked programmatically.
     source = replace_once(
         source,
-        "    def show_community_hub(self):\\n",
-        '    def show_community_hub(self):\\n        if not HUB_AVAILABLE:\\n            self._set_status("Remote Community Hub is disabled in this private build.")\\n            return\\n',
+        "    def show_community_hub(self):\n",
+        '    def show_community_hub(self):\n        if not HUB_AVAILABLE:\n            self._set_status("Remote Community Hub is disabled in this private build.")\n            return\n',
         "remote Hub window guard",
     )
 
-    # Keep the local index selector and help guide truthful in the private build.
+    # The help guide describes the local workflow, not the disabled remote Hub.
     source = replace_once(
         source,
-        '"No indexes found. Build one in Create mode, "',
-        '"No indexes found. Build one in Create mode, "',
-        "empty index status",
+        '"• **Community Hub**: Browse and download pre-built city indexes directly into your local database. This saves you hours of processing time.\\n\\n"',
+        '"• **Local bundles**: Import and export compatible .netryx index files without an account.\\n\\n"',
+        "help guide local bundles",
     )
+    source = replace_once(
+        source,
+        '"• **Contributing**: Have a GPU and the time to index your neighborhood? Use the \'Upload\' button in the Community Hub to share your index with the world.\\n\\n"',
+        "",
+        "help guide remote contribution",
+    )
+    token_help = '''              "### Hugging Face Tokens\\n"
+              "To upload and contribute city indexes, you need a Hugging Face Access Token:\\n"
+              "1. Create a free account at [huggingface.co](https://huggingface.co).\\n"
+              "2. Go to **Settings > Access Tokens**.\\n"
+              "3. Create a new token with **'Write'** permissions.\\n"
+              "4. Paste it into the token field in the sidebar.\\n\\n"'''
+    source = replace_once(source, token_help, "", "help guide remote token instructions")
 
     mixvpr_file = engine / "mixvpr_utils.py"
     mixvpr_source = None
