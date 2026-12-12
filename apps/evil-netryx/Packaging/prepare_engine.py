@@ -74,6 +74,32 @@ source = source.replace(
     'text="Remote Community Hub disabled in this private build. Local .netryx import/export remains available."',
     1,
 )
+# Remove remote-only controls from the visible interface. Local index selection,
+# creation, and .netryx import/export remain available.
+hub_pack = "        self.hub_btn.pack(side='right')"
+if hub_pack not in source:
+    raise SystemExit("Expected Community Hub button layout not found.")
+source = source.replace(hub_pack, "        self.hub_btn.pack_forget()  # Remote hub disabled in T+ Loco", 1)
+
+hf_label = '        self._field_label(body, "Hugging Face token (only for uploading to the Community Hub)", top=12)'
+if hf_label not in source:
+    raise SystemExit("Expected remote token label not found.")
+source = source.replace(hf_label, '        hf_token_label = self._field_label(body, "Hugging Face token (only for remote uploads)", top=12)', 1)
+hf_bind = '        self.get_token_btn.bind("<Button-1>", lambda e: open_hf_tokens())'
+if hf_bind not in source:
+    raise SystemExit("Expected remote token link not found.")
+source = source.replace(
+    hf_bind,
+    hf_bind + "\n        hf_token_label.pack_forget()\n        self.hf_token_entry.pack_forget()\n        self.get_token_btn.pack_forget()",
+    1,
+)
+
+# Keep the engine credit visible while making T+ Loco the product identity.
+source = source.replace(
+    'text="Made by Sairaj Balaji"',
+    'text="T+ Loco · based on Netryx Astra V2 by Sairaj Balaji"',
+    1,
+)
 demo_pack = "        demo.pack(fill='x', pady=(0, 12))"
 if demo_pack not in source:
     raise SystemExit("Expected demo card layout not found.")
