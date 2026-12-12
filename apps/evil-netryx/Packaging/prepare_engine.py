@@ -665,6 +665,7 @@ _VPR_REPO = (
             raise ValueError(f"Invalid .netryx bundle; missing: {', '.join(sorted(missing))}")
         if zf.getinfo("manifest.json").file_size > 1024 * 1024:
             raise ValueError("Invalid .netryx bundle: manifest exceeds 1 MiB.")
+        os.makedirs(index_dir, exist_ok=True)
         if sum(member.file_size for member in members) > 0:
             free_bytes = shutil.disk_usage(index_dir).free
             required_bytes = sum(member.file_size for member in members)
