@@ -12,8 +12,10 @@ T+ Loco is the T+ location-intelligence app. It uses a SwiftUI launcher and an i
 
 Requirements: macOS 13+, Xcode Command Line Tools, and a prepared engine checkout with Python 3.10–3.12.
 
+From the TPlus repository root:
+
 ```sh
-TPLUS_LOCO_ENGINE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
+TPLUS_LOCO_ENGINE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./apps/evil-netryx/Packaging/build_app.sh
 ```
 
 The output is `T+ Loco.app` at the T+ repository root. Runtime diagnostics are written to `~/Library/Application Support/T+ Loco/loco.log`.
@@ -36,9 +38,11 @@ The packaged engine no longer falls back to the old external-drive path or write
 
 ## Network boundaries
 
-The packaged build disables the upstream hosted sample demo and remote Community Hub browse/search/download/upload actions. Index creation now writes encoder-specific descriptor filenames, avoids applying MegaLoc PCA rules to MixVPR, synchronizes the active encoder when an index is loaded, and refuses to publish an empty index. Local `.netryx` export supports both MegaLoc and MixVPR; imports validate required files, sanitize index IDs, and publish extracted indexes only after a complete successful extraction.
+The packaged build disables the upstream hosted sample demo and remote Community Hub browse/search/download/upload actions. Index creation now writes encoder-specific descriptor filenames, avoids applying MegaLoc PCA rules to MixVPR, synchronizes the active encoder when an index is loaded, and refuses to publish an empty index. Local `.netryx` export supports both MegaLoc and MixVPR; imports validate required files, sanitize index IDs, and publish extracted indexes only after a complete successful extraction. Exports are staged and atomically replace the destination only after the archive is complete. Legacy 512/4096-dim MixVPR indexes stored under the old MegaLoc filename are recognized; older PCA-reduced legacy indexes must be rebuilt.
 
 T+ Loco is not fully offline. Depending on the selected model and workflow, it may still use Google Street View/map imagery, Hugging Face or PyTorch Hub model downloads, and Google Drive for optional MixVPR weights. These are third-party service dependencies, not the original Community Hub feature.
+
+**Import safety:** only import `.netryx` files from sources you trust. Legacy index metadata can contain NumPy object arrays, which use Python pickle during normal engine loading; path traversal and duplicate-overwrite risks are mitigated, but this does not make arbitrary untrusted bundles safe.
 
 ## Runtime limitations
 
