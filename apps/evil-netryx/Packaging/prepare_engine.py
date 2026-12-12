@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare an isolated T+ Loco engine copy.
-
-Only the packaged copy is modified. The user's source checkout is never edited.
-Changes are limited to app identity, UI colors, and writable data/cache paths.
-"""
+"""Prepare an isolated T+ Loco engine copy; never modify the source checkout."""
 from pathlib import Path
 import re
 import sys
@@ -12,9 +8,7 @@ engine = Path(sys.argv[1]).expanduser().resolve()
 main = engine / "test_super.py"
 if not main.is_file():
     raise SystemExit(f"Missing engine entry point: {main}")
-
 source = main.read_text(encoding="utf-8")
-original = source
 
 old_data = '''_potential_dir = "/Volumes/Expansion/netryx"
 if os.path.exists(_potential_dir):
@@ -36,10 +30,9 @@ if old_data not in source:
 source = source.replace(old_data, new_data, 1)
 
 old_settings = 'SETTINGS_PATH = os.path.join(os.path.expanduser("~"), ".netryx_settings.json")'
-new_settings = 'SETTINGS_PATH = os.path.join(DATA_DIR, "settings.json")'
 if old_settings not in source:
     raise SystemExit("Expected SETTINGS_PATH declaration not found; packaged engine was not modified.")
-source = source.replace(old_settings, new_settings, 1)
+source = source.replace(old_settings, 'SETTINGS_PATH = os.path.join(DATA_DIR, "settings.json")', 1)
 
 branding = {
     'master.title("Netryx Astra v2 | AI Geolocation")': 'master.title("T+ Loco | Location Intelligence")',
@@ -58,14 +51,68 @@ palette = {
     "ACCENT_LIGHT": "#ff3152", "TEXT": "#fff1f3", "MUTED": "#b78b94",
 }
 for name, value in palette.items():
-    pattern = rf"(?m)^({name}\\s*=\\s*)['\\"][^'\\"]*['\\"]"
+    pattern = rf"""(?m)^({name}\s*=\s*)['"][^'"]*['"]"""
     source, count = re.subn(pattern, lambda m, v=value: f'{m.group(1)}"{v}"', source, count=1)
     if count != 1:
         raise SystemExit(f"Expected exactly one palette declaration for {name}; found {count}.")
 
+# Remove the upstream-hosted sample demo from the packaged private build.
+source = source.replace(
+    'DEMO_INDEX_REPO = "netryx-hub/moscow-1km-1km"',
+    "DEMO_INDEX_REPO = None  # T+ Loco does not use the upstream hosted demo",
+    1,
+)
+# Keep local .netryx bundle helpers importable, but disable remote hub discovery,
+# downloads, and uploads so the app does not use the original hosted community namespace.
+source = source.replace(
+    "HUB_AVAILABLE = True",
+    "HUB_AVAILABLE = False  # Remote Community Hub disabled in the private T+ build",
+    1,
+)
+source = source.replace(
+    'text="Hub unavailable. Install: pip install huggingface_hub"',
+    'text="Remote Community Hub disabled in this private build. Local .netryx import/export remains available."',
+    1,
+)
+demo_pack = "        demo.pack(fill='x', pady=(0, 12))"
+if demo_pack not in source:
+    raise SystemExit("Expected demo card layout not found.")
+source = source.replace(demo_pack, demo_pack + "\n        demo.pack_forget()  # No upstream demo service in T+ Loco", 1)
+
+guards = {
+    "    def _hub_search(self, hub_win):\n": '''    def _hub_search(self, hub_win):
+        if not HUB_AVAILABLE:
+            self._hub_status.config(text="Remote Community Hub is disabled. Use local .netryx import/export.")
+            return
+''',
+    "    def _hub_download(self, hub_win):\n": '''    def _hub_download(self, hub_win):
+        if not HUB_AVAILABLE:
+            self._hub_status.config(text="Remote downloads are disabled. Import a local .netryx bundle instead.")
+            return
+''',
+    "    def _hub_upload(self, hub_win):\n": '''    def _hub_upload(self, hub_win):
+        if not HUB_AVAILABLE:
+            self._hub_status.config(text="Remote uploads are disabled in this private build.")
+            return
+''',
+}
+for old, new in guards.items():
+    if old not in source:
+        raise SystemExit(f"Expected Community Hub method not found: {old.strip()}")
+    source = source.replace(old, new, 1)
+
+demo_method = '''        into view when it's ready."""
+        if self._job_running():'''
+demo_replacement = '''        into view when it's ready."""
+        self._set_status("The hosted sample demo is not included in T+ Loco. Build or import a local index.")
+        return
+        if self._job_running():'''
+if demo_method not in source:
+    raise SystemExit("Expected demo method body not found.")
+source = source.replace(demo_method, demo_replacement, 1)
+
 main.write_text(source, encoding="utf-8")
 
-# Keep optional MixVPR weights in the same T+ Loco data root as indexes.
 mixvpr = engine / "mixvpr_utils.py"
 if mixvpr.is_file():
     text = mixvpr.read_text(encoding="utf-8")
@@ -83,7 +130,8 @@ else:
         MODELS_DIR = os.path.join(_EXP, "models_mixvpr")
     else:
         MODELS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "T+ Loco", "models_mixvpr")'''
-    if old_models in text:
-        mixvpr.write_text(text.replace(old_models, new_models, 1), encoding="utf-8")
+    if old_models not in text:
+        raise SystemExit("Expected MixVPR model directory block not found.")
+    mixvpr.write_text(text.replace(old_models, new_models, 1), encoding="utf-8")
 
-print("Prepared packaged engine: T+ Loco branding and user-writable data paths applied.")
+print("Prepared packaged engine: T+ Loco identity, local data paths, and remote-hub isolation applied.")
