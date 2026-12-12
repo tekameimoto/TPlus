@@ -157,14 +157,14 @@ else:
     demo_tour = '''            ("Try the demo",
              "The quickest way to see Netryx work: this loads a small sample index of "
              "central Moscow and a sample photo taken there. Then press Run Search and "
-             "watch it find the spot.\n\n"
+             "watch it find the spot.\\n\\n"
              "The first time, the sample index (about 180 MB) downloads from the Community Hub.",
              lambda: self.demo_frame),
 '''
     source = replace_once(source, demo_tour, "", "disabled demo tour step")
     hub_tour = '''            ("Step 1 · Community Hub",
              "The quickest way to start: download a ready-made index that someone else "
-             "built, such as New York or Moscow.\n\n"
+             "built, such as New York or Moscow.\\n\\n"
              "Once downloaded it becomes the active index, and its area fills in step 2.",
              lambda: self.hub_btn),
 '''
@@ -240,12 +240,12 @@ else:
         "",
         "help guide remote contribution",
     )
-    token_help = '''              "### Hugging Face Tokens\n"
-              "To upload and contribute city indexes, you need a Hugging Face Access Token:\n"
-              "1. Create a free account at [huggingface.co](https://huggingface.co).\n"
-              "2. Go to **Settings > Access Tokens**.\n"
-              "3. Create a new token with **'Write'** permissions.\n"
-              "4. Paste it into the token field in the sidebar.\n\n"'''
+    token_help = '''              "### Hugging Face Tokens\\n"
+              "To upload and contribute city indexes, you need a Hugging Face Access Token:\\n"
+              "1. Create a free account at [huggingface.co](https://huggingface.co).\\n"
+              "2. Go to **Settings > Access Tokens**.\\n"
+              "3. Create a new token with **'Write'** permissions.\\n"
+              "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
     mixvpr_file = engine / "mixvpr_utils.py"
