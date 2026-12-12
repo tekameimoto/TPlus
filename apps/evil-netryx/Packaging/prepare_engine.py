@@ -245,12 +245,12 @@ else:
         "",
         "help guide remote contribution",
     )
-    token_help = '''              "### Hugging Face Tokens\\n"
-              "To upload and contribute city indexes, you need a Hugging Face Access Token:\\n"
-              "1. Create a free account at [huggingface.co](https://huggingface.co).\\n"
-              "2. Go to **Settings > Access Tokens**.\\n"
-              "3. Create a new token with **'Write'** permissions.\\n"
-              "4. Paste it into the token field in the sidebar.\\n\\n"'''
+    token_help = '''             "### Hugging Face Tokens\\n"
+             "To upload and contribute city indexes, you need a Hugging Face Access Token:\\n"
+             "1. Create a free account at [huggingface.co](https://huggingface.co).\\n"
+             "2. Go to **Settings > Access Tokens**.\\n"
+             "3. Create a new token with **'Write'** permissions.\\n"
+             "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
     # Ignore hidden/incomplete import staging directories and malformed indexes.
