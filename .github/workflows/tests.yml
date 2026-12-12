@@ -149,6 +149,19 @@ jobs:
           else:
               raise AssertionError("Duplicate index import was not rejected")
 
+          # Reject ambiguous ZIP archives with duplicate member names.
+          duplicate_bundle = root / "duplicate-member.netryx"
+          with zipfile.ZipFile(bundle) as original, zipfile.ZipFile(duplicate_bundle, "w") as duplicate:
+              for name in original.namelist():
+                  duplicate.writestr(name, original.read(name))
+              duplicate.writestr("manifest.json", original.read("manifest.json"))
+          try:
+              extract_bundle(str(duplicate_bundle), str(root / "duplicate-data"))
+          except ValueError as exc:
+              assert "duplicate archive entries" in str(exc)
+          else:
+              raise AssertionError("Duplicate archive members were not rejected")
+
           with zipfile.ZipFile(bundle) as original:
               entries = {name: original.read(name) for name in original.namelist()}
           malicious_manifest = json.loads(entries["manifest.json"])
