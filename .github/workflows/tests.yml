@@ -82,6 +82,7 @@ jobs:
           grep -q 'query_img_resize, crop_fov, crop_size, center, radius' "$ENGINE/test_super.py"
           grep -q 'self.results_queue.get_nowait()' "$ENGINE/test_super.py"
           grep -q 'prefetch workers running' "$ENGINE/test_super.py"
+          ! grep -Eq '#8b5cf6|#7c3aed|#a78bfa|#5b21b6|#3b82f6|#00ff9d|#ffd700' "$ENGINE/test_super.py"
           python -m pip install numpy
           PYTHONPATH="$ENGINE" python - <<'PY'
           import io, json, tempfile, zipfile
