@@ -33,7 +33,8 @@ CONTENTS="$STAGED_APP/Contents"
 RESOURCES="$CONTENTS/Resources"
 ENGINE="$RESOURCES/TPlusLocoEngine"
 MAST3R_SOURCE="$(dirname "$SOURCE_DIR")/mast3r"
-VPR_SOURCE="$HOME/.cache/torch/hub/gmberton_VPR-methods-evaluation_master"
+TORCH_HUB_DIR="$("$PYTHON" -c 'import torch; print(torch.hub.get_dir())')"
+VPR_SOURCE="$TORCH_HUB_DIR/gmberton_VPR-methods-evaluation_master"
 
 
 cleanup() {
@@ -55,8 +56,12 @@ rsync -a \
   --exclude='installer.log' --exclude='*.log' --exclude='*.pre-evil-*' \
   "$SOURCE_DIR/" "$ENGINE/"
 
-if [[ ! -f "$VPR_SOURCE/vpr_models/mixvpr.py" ]]; then
-  echo "Warning: MixVPR architecture is not in the Torch Hub cache; the MixVPR encoder will need its setup download." >&2
+if [[ -d "$VPR_SOURCE/vpr_models" ]]; then
+  rsync -a --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' \
+    --exclude='checkpoints/' --exclude='*.pth' --exclude='*.pt' --exclude='*.ckpt' \
+    --exclude='.pytest_cache/' --exclude='datasets/' "$VPR_SOURCE/" "$RESOURCES/vpr-methods/"
+else
+  echo "Warning: MixVPR architecture is not in the Torch Hub cache; MixVPR will need its setup download." >&2
 fi
 
 if [[ -d "$MAST3R_SOURCE/mast3r" && -d "$MAST3R_SOURCE/dust3r" ]]; then
