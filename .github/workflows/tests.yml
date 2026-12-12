@@ -109,6 +109,30 @@ jobs:
           )
           assert exported["descriptor_model"] == "MixVPR"
           assert exported["raw_descriptor_dim"] == 512
+
+          # A failed ZIP write must leave an existing destination untouched.
+          import netryx_hub
+          sentinel = root / "existing.netryx"
+          sentinel.write_bytes(b"preserve-existing-file")
+          original_zipfile = netryx_hub.zipfile.ZipFile
+          def fail_staged_export(path, *args, **kwargs):
+              if Path(path) != sentinel:
+                  raise RuntimeError("simulated archive write failure")
+              return original_zipfile(path, *args, **kwargs)
+          netryx_hub.zipfile.ZipFile = fail_staged_export
+          try:
+              create_bundle(
+                  str(source), str(sentinel), "Atomic failure test", "test",
+                  37.0, -122.0, 1.0,
+              )
+          except RuntimeError:
+              pass
+          else:
+              raise AssertionError("Export did not use a staged archive")
+          finally:
+              netryx_hub.zipfile.ZipFile = original_zipfile
+          assert sentinel.read_bytes() == b"preserve-existing-file"
+
           with zipfile.ZipFile(bundle) as zf:
               archived_manifest = json.loads(zf.read("manifest.json"))
               assert archived_manifest["descriptor_model"] == "MixVPR"
