@@ -14,7 +14,7 @@ if [[ ! -x "$PYTHON" ]]; then
   echo "Missing $PYTHON. Run the engine setup first; this build requires its Python 3.10–3.12 environment." >&2
   exit 1
 fi
-"$PYTHON" -c 'import sys, tkinter, torch, PIL, numpy, cv2, aiohttp, tkintermapview; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
+"$PYTHON" -c 'import sys, tkinter, torch, torchvision, PIL, numpy, cv2, aiohttp, tkintermapview, sklearn, requests, huggingface_hub, safetensors, einops, timm; assert (3,10) <= sys.version_info[:2] <= (3,12), sys.version; print("Runtime check passed:", sys.version.split()[0])'
 
 APP="$PROJECT_ROOT/T+ Loco.app"
 CONTENTS="$APP/Contents"
