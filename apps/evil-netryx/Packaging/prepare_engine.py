@@ -201,7 +201,6 @@ else:
         '"Step 1: select an index or download one from the Community Hub, or press Try the demo."': '"Step 1: select an existing index or import a local .netryx index file."',
         '"Welcome to Netryx Astra"': '"Welcome to T+ Loco"',
         '"Netryx finds where a street-level photo was taken by comparing it with "': '"T+ Loco finds where a street-level photo was taken by comparing it with "',
-        '"The quickest way to see Netryx work: this loads a small sample index of "': '"The quickest way to see T+ Loco work: this loads a small sample index of "',
         '"Create an index: build an index for a new area yourself. Netryx downloads "': '"Create an index: build an index for a new area yourself. T+ Loco downloads "',
         '"Netryx is built on a global-to-local visual search pipeline.': '"T+ Loco is built on a global-to-local visual search pipeline.',
         '"When you run a search, Netryx goes through three distinct stages': '"When you run a search, T+ Loco goes through three distinct stages',
