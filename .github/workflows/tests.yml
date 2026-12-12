@@ -75,6 +75,10 @@ jobs:
           grep -q '_BUNDLED_VPR_REPO' "$ENGINE/mixvpr_utils.py"
           grep -q 'index_id.startswith(".")' "$ENGINE/test_super.py"
           grep -q 'metadata.npz is missing' "$ENGINE/test_super.py"
+          grep -q 'mast3r_inference_lock' "$ENGINE/test_super.py"
+          grep -q 'query_img_resize, crop_fov, crop_size, center, radius' "$ENGINE/test_super.py"
+          grep -q 'self.results_queue.get_nowait()' "$ENGINE/test_super.py"
+          grep -q 'prefetch workers running' "$ENGINE/test_super.py"
           python -m pip install numpy
           PYTHONPATH="$ENGINE" python - <<'PY'
           import io, json, tempfile, zipfile
