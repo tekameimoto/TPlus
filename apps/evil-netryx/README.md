@@ -1,31 +1,45 @@
-# EVIL T+ Netryx (private macOS build)
+# T+ Loco (private macOS build)
 
-An isolated macOS launcher and UI-branding layer for the user's authorized private Netryx Astra V2 installation.
+T+ Loco is the private T+ branded macOS packaging and presentation layer for an authorized local visual-geolocation engine.
 
-## Current scope
-- SwiftUI splash with blood-red/black T+ identity, horn mark, glow, and skip.
-- Launches the original test_super.py entry point as a separate process.
-- Optional presentation-only patch for the existing Tkinter window.
-- No changes to geolocation, models, ranking, coordinates, indexing, data formats, or Community Hub behavior.
+## Current architecture
+- Native SwiftUI launcher with the black/blood-red T+ Loco identity and skippable intro.
+- Original Python/Tkinter engine runs as a separate process.
+- The build copies the engine into the app and applies T+ Loco-only presentation and path integration to that copy. The source checkout is not edited.
+- Geolocation, matching, model architecture, coordinate ranking, index formats, and local .netryx import/export remain unchanged.
 
 ## Build
-Requirements: macOS 13+, Xcode Command Line Tools, Swift compiler, and an existing Netryx checkout with dependencies installed.
+Requirements: macOS 13+, Xcode Command Line Tools, and an engine checkout with its setup completed.
 
-Build with:
 ```sh
 NETRYX_SOURCE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
 ```
 
-The app bundle is created at the T+ repository root as EVIL T+ Netryx.app. The launcher expects a working environment at NetryxEngine/venv/bin/python; otherwise it falls back to python3 on PATH. Model weights and MASt3R dependencies must already be installed.
+The output is `T+ Loco.app` at the T+ repository root. The builder:
+- Removes the previous app bundle before rebuilding, preventing nested/stale copies.
+- Excludes Git metadata, caches, logs, and the source checkout's generated index data.
+- Requires the existing Python virtual environment and validates Python/Tkinter/PyTorch/core imports.
+- Copies a sibling MASt3R checkout when present.
+- Patches only the packaged copy for T+ Loco branding and writable data paths.
 
-## Apply the approved Tkinter visual theme
-```sh
-python3 /path/to/TPlus/apps/evil-netryx/Packaging/patch_netryx_ui.py ./test_super.py
-```
-The patch makes a timestamped backup, then changes only UI palette constants, window title, and header brand. It does not touch engine logic.
+## Data and settings
+Indexes, settings, and optional MixVPR weights are stored under:
 
-## Integration note
-The first pass opens the original Tkinter Netryx window after the SwiftUI splash. The splash is a launcher, not a replacement for the main window. A simpler visual layout can be designed next while retaining all existing controls and workflows, then regression-tested.
+`~/Library/Application Support/T+ Loco/`
+
+This prevents writes into the read-only app bundle and keeps T+ Loco settings separate from the source app's settings. The user's source checkout and its existing data are not modified or deleted. Existing indexes are not automatically migrated; import them through the app's supported local bundle workflow or copy them after backing them up.
+
+## Network boundaries
+No original developer-owned private API endpoint was identified in the reviewed files. The app still needs third-party services for its existing online features:
+- Google Maps/Street View endpoints for panorama discovery and image tiles.
+- Hugging Face for the optional Community Hub and MASt3R model weights.
+- The upstream MegaLoc model repository through PyTorch Hub on first model download.
+- Google Drive for optional MixVPR weights.
+
+The original Community Hub's public Hugging Face namespace/demo dataset is still referenced by the upstream Community Hub feature. This build does not silently replace those services with a T+ server. Removing that Community Hub integration entirely would also remove its remote browse/download/upload feature; local index creation and local bundle import/export are separate.
+
+## Runtime note
+This is a private same-Mac build, not yet a portable or notarized distribution. The copied Python virtual environment may contain machine-specific interpreter paths. The app must be built and tested on the Mac that will run it. Model downloads may still be required on first use.
 
 ## Status
-Prototype source only. Not yet built or tested on the user's Mac. No Netryx source files have been changed by this repository commit.
+Source changes are prepared on the `evil-netryx-ui` branch. A successful macOS build and end-to-end geolocation regression test are still required.
