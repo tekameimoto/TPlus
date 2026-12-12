@@ -116,7 +116,7 @@ jobs:
           sentinel.write_bytes(b"preserve-existing-file")
           original_zipfile = netryx_hub.zipfile.ZipFile
           def fail_staged_export(path, *args, **kwargs):
-              if Path(path) != sentinel:
+              if isinstance(path, (str, bytes, Path)) and Path(path) != sentinel:
                   raise RuntimeError("simulated archive write failure")
               return original_zipfile(path, *args, **kwargs)
           netryx_hub.zipfile.ZipFile = fail_staged_export
