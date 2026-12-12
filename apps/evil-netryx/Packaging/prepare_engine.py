@@ -137,6 +137,36 @@ if demo_method not in source:
     raise SystemExit("Expected demo method body not found.")
 source = source.replace(demo_method, demo_replacement, 1)
 
+
+# Finish replacing the upstream product name throughout visible Tk windows,
+# onboarding, help text, dialogs, and exported-index labels. Keep .netryx as
+# the compatible file extension and preserve the upstream attribution above.
+ui_branding = {
+    '"Welcome to Netryx Astra"': '"Welcome to T+ Loco"',
+    '"Netryx finds where a street-level photo was taken by comparing it with "': '"T+ Loco finds where a street-level photo was taken by comparing it with "',
+    '"Create an index: build an index for a new area yourself. Netryx downloads "': '"Create an index: build an index for a new area yourself. T+ Loco downloads "',
+    'win.title("Netryx tour")': 'win.title("T+ Loco tour")',
+    '"Quit Netryx?"': '"Quit T+ Loco?"',
+    'hub_win.title("Netryx Community Hub")': 'hub_win.title("T+ Loco Community Hub")',
+    'filetypes=[("Netryx Index", "*.netryx")]': 'filetypes=[("T+ Loco Index", "*.netryx")]',
+    'initialfile=f"netryx_index_{int(self.radius_var.get())}km.netryx"': 'initialfile=f"tplus_loco_index_{int(self.radius_var.get())}km.netryx"',
+    'name=f"Netryx Index {self.radius_var.get()}km"': 'name=f"T+ Loco Index {self.radius_var.get()}km"',
+    'description="Exported from Netryx Drishti"': 'description="Exported from T+ Loco"',
+    'filetypes=[("Netryx Index", "*.netryx"), ("All files", "*.*")]': 'filetypes=[("T+ Loco Index", "*.netryx"), ("All files", "*.*")]',
+    'title="Import Netryx Index"': 'title="Import T+ Loco Index"',
+    'help_win.title("Netryx Drishti - Technical User Guide")': 'help_win.title("T+ Loco - Technical User Guide")',
+    'text="Netryx Astra v2 Engine Reference"': 'text="T+ Loco Engine Reference"',
+    '"Netryx is built on a global-to-local visual search pipeline.': '"T+ Loco is built on a global-to-local visual search pipeline.',
+    '"When you run a search, Netryx goes through three distinct stages': '"When you run a search, T+ Loco goes through three distinct stages',
+    '".netryx_tour_v2_seen"': '".tplus_loco_tour_seen"',
+}
+for old, new in ui_branding.items():
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"Expected exactly one remaining UI branding anchor {old!r}; found {count}.")
+    source = source.replace(old, new, 1)
+
+
 main.write_text(source, encoding="utf-8")
 
 mixvpr = engine / "mixvpr_utils.py"
