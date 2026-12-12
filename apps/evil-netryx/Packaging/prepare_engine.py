@@ -210,6 +210,13 @@ else:
     for old, new in ui_branding.items():
         source = replace_once(source, old, new, "remaining visible UI branding")
 
+    source = replace_once(
+        source,
+        "to ensure millimetric accuracy:",
+        "to deliver high-precision candidate matching:",
+        "help accuracy wording",
+    )
+
     # Keep every remaining upstream purple accent inside the red T+ palette.
     for old_color, new_color in {
         "#8b5cf6": "#d10b2f", "#7c3aed": "#850019",
