@@ -60,7 +60,8 @@ if [[ ! -f "$VPR_SOURCE/vpr_models/mixvpr.py" ]]; then
 fi
 
 if [[ -d "$MAST3R_SOURCE/mast3r" && -d "$MAST3R_SOURCE/dust3r" ]]; then
-  rsync -a --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' "$MAST3R_SOURCE/" "$RESOURCES/mast3r/"
+  rsync -a --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' \
+    --exclude='checkpoints/' --exclude='*.pth' "$MAST3R_SOURCE/" "$RESOURCES/mast3r/"
 else
   echo "Warning: sibling MASt3R checkout not found; MASt3R-based matching may require setup." >&2
 fi
