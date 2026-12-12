@@ -33,6 +33,8 @@ CONTENTS="$STAGED_APP/Contents"
 RESOURCES="$CONTENTS/Resources"
 ENGINE="$RESOURCES/TPlusLocoEngine"
 MAST3R_SOURCE="$(dirname "$SOURCE_DIR")/mast3r"
+VPR_SOURCE="$HOME/.cache/torch/hub/gmberton_VPR-methods-evaluation_master"
+
 
 cleanup() {
   if [[ -d "$BACKUP" && ! -e "$APP" ]]; then
@@ -53,13 +55,17 @@ rsync -a \
   --exclude='installer.log' --exclude='*.log' --exclude='*.pre-evil-*' \
   "$SOURCE_DIR/" "$ENGINE/"
 
+if [[ ! -f "$VPR_SOURCE/vpr_models/mixvpr.py" ]]; then
+  echo "Warning: MixVPR architecture is not in the Torch Hub cache; the MixVPR encoder will need its setup download." >&2
+fi
+
 if [[ -d "$MAST3R_SOURCE/mast3r" && -d "$MAST3R_SOURCE/dust3r" ]]; then
   rsync -a --exclude='.git/' --exclude='__pycache__/' --exclude='*.pyc' "$MAST3R_SOURCE/" "$RESOURCES/mast3r/"
 else
   echo "Warning: sibling MASt3R checkout not found; MASt3R-based matching may require setup." >&2
 fi
 
-TPLUS_LOCO_BUILD_STAGING=1 python3 "$ROOT/Packaging/prepare_engine.py" "$ENGINE"
+TPLUS_LOCO_BUILD_STAGING=1 "$PYTHON" "$ROOT/Packaging/prepare_engine.py" "$ENGINE"
 "$PYTHON" -c 'import ast, pathlib; p=pathlib.Path(r"'"$ENGINE"'/test_super.py"); ast.parse(p.read_text(encoding="utf-8")); print("Packaged engine syntax check passed.")'
 "$PYTHON" -m py_compile "$ENGINE/test_super.py"
 "$PYTHON" -m py_compile "$ENGINE/mixvpr_utils.py" "$ENGINE/netryx_hub.py"
