@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT_ROOT="$(cd "$ROOT/../../.." && pwd)"
+PROJECT_ROOT="$(cd "$ROOT/../.." && pwd)"
 SOURCE_DIR="${NETRYX_SOURCE_DIR:-}"
 if [[ -z "$SOURCE_DIR" || ! -f "$SOURCE_DIR/test_super.py" ]]; then
   echo "Set NETRYX_SOURCE_DIR to your authorized Netryx checkout."
@@ -12,6 +12,9 @@ CONTENTS="$APP/Contents"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 swiftc "$ROOT/Launcher/EVILNetryxLauncher.swift" -framework SwiftUI -framework AppKit -o "$CONTENTS/MacOS/EVILNetryxLauncher"
 cp -R "$SOURCE_DIR" "$CONTENTS/Resources/NetryxEngine"
+if [[ -d "$(dirname "$SOURCE_DIR")/mast3r" ]]; then
+  cp -R "$(dirname "$SOURCE_DIR")/mast3r" "$CONTENTS/Resources/mast3r"
+fi
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
