@@ -48,7 +48,8 @@ jobs:
         run: |
           bash -n apps/evil-netryx/Packaging/build_app.sh
           python -m py_compile apps/evil-netryx/Packaging/prepare_engine.py
-          swiftc -typecheck -parse-as-library -target arm64-apple-macosx13.0 -framework SwiftUI -framework AppKit apps/evil-netryx/Launcher/EVILNetryxLauncher.swift
+          swiftc -parse-as-library -target arm64-apple-macosx13.0 -framework SwiftUI -framework AppKit -o "$RUNNER_TEMP/TPlusLocoLauncher" apps/evil-netryx/Launcher/EVILNetryxLauncher.swift
+          test -x "$RUNNER_TEMP/TPlusLocoLauncher"
       - name: Patch pinned upstream engine in a disposable staging bundle
         run: |
           set -euo pipefail
