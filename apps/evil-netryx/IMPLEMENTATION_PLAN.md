@@ -17,6 +17,9 @@ Status: active private macOS packaging project on `evil-netryx-ui`. The SwiftUI 
 - Bundles the cached VPR-methods architecture for MixVPR when available; otherwise retains a documented Torch Hub cache fallback.
 - Stores app settings, indexes, and MixVPR weights in `~/Library/Application Support/T+ Loco/`.
 - Disables the hosted sample demo and remote Community Hub browse/search/download/upload controls; repairs MixVPR descriptor naming/export, synchronizes the selected encoder when loading indexes, rejects empty index builds, and makes bundle import path-safe and staged.
+- Recovers compatible legacy 512/4096-dim MixVPR indexes that were stored under the old MegaLoc filename; flags unsupported PCA-reduced legacy indexes for rebuild.
+- Serializes calls into the shared MASt3R model, pairs progressive search results with their own region context, clears stale results before a new search, and shuts down prefetch workers after Stage-2 errors.
+- Makes local bundle export atomic and preserves an existing destination if export fails; skips incomplete/hidden indexes during discovery and validates metadata before loading.
 - Keeps local `.netryx` bundle import/export available and preserves upstream attribution.
 - Excludes generated indexes, caches, logs, and MixVPR weights from the app bundle.
 
