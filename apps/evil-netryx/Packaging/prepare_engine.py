@@ -647,11 +647,29 @@ _VPR_REPO = (
     safe_extract = '''def extract_bundle(bundle_path, index_dir):
     """Safely import a local .netryx bundle into the app's indexes directory."""
     with zipfile.ZipFile(bundle_path, "r") as zf:
-        names = set(zf.namelist())
+        members = zf.infolist()
+        member_names = [member.filename for member in members]
+        names = set(member_names)
+        if len(member_names) != len(names):
+            raise ValueError("Invalid .netryx bundle: duplicate archive entries are not allowed.")
+        allowed = {"manifest.json", "descriptors.npy", "metadata.npz", "pca_model.pkl", "index_info.txt"}
+        unexpected = names - allowed
+        if unexpected:
+            raise ValueError(f"Invalid .netryx bundle: unexpected entries: {', '.join(sorted(unexpected))}")
+        for member in members:
+            if member.is_dir() or (member.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError("Invalid .netryx bundle: directories and symbolic links are not allowed.")
         required = {"manifest.json", "descriptors.npy", "metadata.npz"}
         missing = required - names
         if missing:
             raise ValueError(f"Invalid .netryx bundle; missing: {', '.join(sorted(missing))}")
+        if zf.getinfo("manifest.json").file_size > 1024 * 1024:
+            raise ValueError("Invalid .netryx bundle: manifest exceeds 1 MiB.")
+        if sum(member.file_size for member in members) > 0:
+            free_bytes = shutil.disk_usage(index_dir).free
+            required_bytes = sum(member.file_size for member in members)
+            if required_bytes > max(0, free_bytes - 128 * 1024 * 1024):
+                raise OSError("Not enough free disk space to safely import this .netryx bundle.")
 
         manifest = json.loads(zf.read("manifest.json"))
         if not isinstance(manifest, dict):
