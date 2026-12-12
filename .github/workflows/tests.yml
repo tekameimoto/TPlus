@@ -68,7 +68,8 @@ jobs:
           grep -q 'No entries have valid coordinates' "$ENGINE/test_super.py"
           grep -q 'built = build_compact_index' "$ENGINE/test_super.py"
           grep -q 'self.encoder_var.set(ACTIVE_ENCODER)' "$ENGINE/test_super.py"
-          ! grep -q 'Try the demo' "$ENGINE/test_super.py"
+          ! grep -q '("Try the demo",' "$ENGINE/test_super.py"
+          ! grep -q '("Step 1 · Community Hub",' "$ENGINE/test_super.py"
           grep -q 'T+ Loco' "$ENGINE/test_super.py"
   windows:
     name: Compiler and installer (Windows)
