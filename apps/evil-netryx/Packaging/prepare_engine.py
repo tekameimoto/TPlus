@@ -11,7 +11,7 @@ import tempfile
 def replace_once(text, old, new, label):
     count = text.count(old)
     if count != 1:
-        raise SystemExit(f"{label}: expected exactly one anchor, found {count}; nothing written.")
+        raise SystemExit(f"{label}: expected exactly one anchor, found {count} for {old[:120]!r}; nothing written.")
     return text.replace(old, new, 1)
 
 
