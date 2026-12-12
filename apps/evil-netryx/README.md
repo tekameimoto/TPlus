@@ -23,6 +23,7 @@ The builder:
 - Checks Python/Tkinter/PyTorch dependencies and `huggingface_hub` for MASt3R model downloads. No Community Hub account or user token is required.
 - Excludes Git metadata, generated index data, caches, logs, and MixVPR weights from the app bundle.
 - Copies a sibling MASt3R checkout when present, excluding large local checkpoints so model weights can use the normal Hugging Face cache.
+- Bundles cached VPR-methods source for MixVPR when available, so the encoder does not depend on a mutable Torch Hub source checkout.
 - Patches only the staged engine copy, then syntax-checks the engine, local bundle helpers, and MixVPR module before validating the app bundle plist.
 
 ## Data and settings
