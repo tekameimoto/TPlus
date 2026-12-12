@@ -415,6 +415,31 @@ else:
         "MASt3R prefetch cleanup",
     )
 
+    hub_source = replace_once(
+        hub_source,
+        "    desc_dim = descs.shape[1]",
+        '''    desc_dim = descs.shape[1]
+    # Older builds wrote default 512-dim MixVPR descriptors using the MegaLoc
+    # filename while correctly recording MixVPR in the index manifest.
+    local_manifest_path = os.path.join(index_dir, "manifest.json")
+    if descriptor_model == "MegaLoc" and os.path.basename(descs_path) == "megaloc_descriptors.npy" and os.path.isfile(local_manifest_path):
+        try:
+            with open(local_manifest_path, "r", encoding="utf-8") as local_manifest_file:
+                local_manifest = json.load(local_manifest_file)
+            if str(local_manifest.get("descriptor_model", "")).lower() == "mixvpr":
+                if int(desc_dim) in (512, 4096):
+                    descriptor_model = "MixVPR"
+                else:
+                    raise ValueError(
+                        f"Legacy MixVPR index has {desc_dim}-dim descriptors; export is unsafe. Rebuild it with the current T+ Loco version."
+                    )
+        except ValueError:
+            raise
+        except Exception:
+            pass''',
+        "legacy MixVPR bundle detection",
+    )
+
     # Recover legacy MixVPR indexes created before encoder-specific filenames
     # were fixed. Those 512-dim indexes were saved as megaloc_descriptors.npy.
     old_load_encoder = '''    if encoder == "mixvpr" and not mixvpr_exists and megaloc_exists:
