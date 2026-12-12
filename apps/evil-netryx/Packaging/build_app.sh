@@ -3,9 +3,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT_ROOT="$(cd "$ROOT/../.." && pwd)"
-SOURCE_DIR="${NETRYX_SOURCE_DIR:-}"
+SOURCE_DIR="${TPLUS_LOCO_ENGINE_DIR:-}"
 if [[ -z "$SOURCE_DIR" || ! -f "$SOURCE_DIR/test_super.py" ]]; then
-  echo "Set NETRYX_SOURCE_DIR to your authorized engine checkout." >&2
+  echo "Set TPLUS_LOCO_ENGINE_DIR to your authorized engine checkout." >&2
   exit 1
 fi
 SOURCE_DIR="$(cd "$SOURCE_DIR" && pwd)"
@@ -19,7 +19,7 @@ fi
 APP="$PROJECT_ROOT/T+ Loco.app"
 CONTENTS="$APP/Contents"
 RESOURCES="$CONTENTS/Resources"
-ENGINE="$RESOURCES/NetryxEngine"
+ENGINE="$RESOURCES/TPlusLocoEngine"
 MAST3R_SOURCE="$(dirname "$SOURCE_DIR")/mast3r"
 
 # Always rebuild from a clean bundle; never nest stale copies.
