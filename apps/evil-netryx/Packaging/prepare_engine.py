@@ -302,7 +302,7 @@ else:
     hub_source = replace_once(hub_source, old_model, '        "descriptor_model": descriptor_model,', "bundle model metadata")
 
     extract_start = hub_source.index("def extract_bundle(")
-    extract_end = hub_source.index("# ─────────────────────────────────────────────────────────────────\\n# Hugging Face Hub integration", extract_start)
+    extract_end = hub_source.index("# ─────────────────────────────────────────────────────────────────\n# Hugging Face Hub integration", extract_start)
     safe_extract = '''def extract_bundle(bundle_path, index_dir):
     """Safely import a local .netryx bundle into the app's indexes directory."""
     with zipfile.ZipFile(bundle_path, "r") as zf:
