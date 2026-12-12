@@ -253,6 +253,46 @@ else:
              "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # Keep each progressive search result paired with the search region that
+    # produced it; multiple search threads must not share a mutable UI context.
+    source = replace_once(
+        source,
+        "q.put(('match_update', best))",
+        "q.put(('match_update', best, query_img_resize, crop_fov, crop_size, center, radius))",
+        "per-result search display context",
+    )
+    source = replace_once(
+        source,
+        '''                elif msg[0] == 'match_update':
+                    match_res = msg[1]
+                    if hasattr(self, 'current_search_context'):
+                        self._clear_coverage_markers()
+                        self._handle_match_done(match_res, *self.current_search_context)''',
+        '''                elif msg[0] == 'match_update':
+                    match_res = msg[1]
+                    if len(msg) >= 7:
+                        self._clear_coverage_markers()
+                        self._handle_match_done(match_res, *msg[2:7])
+                    elif hasattr(self, 'current_search_context'):
+                        self._clear_coverage_markers()
+                        self._handle_match_done(match_res, *self.current_search_context)''',
+        "match update context consumption",
+    )
+    source = replace_once(
+        source,
+        '''        def run_search_background():
+            threads = []''',
+        '''        def run_search_background():
+            # Discard stale results left by any previous interrupted search.
+            while True:
+                try:
+                    self.results_queue.get_nowait()
+                except queue.Empty:
+                    break
+            threads = []''',
+        "clear stale search results",
+    )
+
     # Ignore hidden/incomplete import staging directories and malformed indexes.
     source = replace_once(
         source,
