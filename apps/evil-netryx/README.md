@@ -15,7 +15,7 @@ Requirements: macOS 13+, Xcode Command Line Tools, and an engine checkout with i
 NETRYX_SOURCE_DIR="$HOME/Developer/Netryx-Astra-V2-Geolocation-Tool" bash ./Packaging/build_app.sh
 ```
 
-The output is `T+ Loco.app` at the T+ repository root. The builder:
+The output is `T+ Loco.app` at the T+ repository root. Runtime diagnostics are written to `~/Library/Application Support/T+ Loco/loco.log`. The builder:
 - Removes the previous app bundle before rebuilding, preventing nested/stale copies.
 - Excludes Git metadata, caches, logs, and the source checkout's generated index data.
 - Requires the existing Python virtual environment and validates Python/Tkinter/PyTorch/core imports.
