@@ -35,6 +35,36 @@ jobs:
           "$RUNNER_TEMP/teka install/bin/teka" update status --json
           "$RUNNER_TEMP/teka install/bin/teka" check examples/start_here.teka
 
+
+  tplus-loco:
+    name: T+ Loco packaging patch smoke test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check packaging and launcher syntax
+        run: |
+          bash -n apps/evil-netryx/Packaging/build_app.sh
+          python -m py_compile apps/evil-netryx/Packaging/prepare_engine.py
+          swiftc -typecheck -target arm64-apple-macosx13.0 -framework SwiftUI -framework AppKit apps/evil-netryx/Launcher/EVILNetryxLauncher.swift
+      - name: Patch pinned upstream engine in a disposable staging bundle
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/sparkyniner/Netryx-Astra-V2-Geolocation-Tool.git "$RUNNER_TEMP/netryx-source"
+          git -C "$RUNNER_TEMP/netryx-source" checkout 681b12ee3fca59c12261c727f66206532adb24d6
+          STAGE_ROOT="$(mktemp -d "$RUNNER_TEMP/.tplus-loco-build.XXXXXX")"
+          ENGINE="$STAGE_ROOT/T+ Loco.app/Contents/Resources/TPlusLocoEngine"
+          mkdir -p "$ENGINE"
+          rsync -a --exclude='.git/' "$RUNNER_TEMP/netryx-source/" "$ENGINE/"
+          TPLUS_LOCO_BUILD_STAGING=1 python apps/evil-netryx/Packaging/prepare_engine.py "$ENGINE"
+          python -m py_compile "$ENGINE/test_super.py" "$ENGINE/netryx_hub.py" "$ENGINE/mixvpr_utils.py"
+          ! grep -q '/Volumes/Expansion/netryx' "$ENGINE/test_super.py" "$ENGINE/mixvpr_utils.py"
+          grep -q 'DEMO_INDEX_REPO = None' "$ENGINE/test_super.py"
+          grep -q 'HUB_AVAILABLE = False' "$ENGINE/test_super.py"
+          grep -q 'mixvpr_descriptors.npy' "$ENGINE/netryx_hub.py"
+          grep -q 'T+ Loco' "$ENGINE/test_super.py"
   windows:
     name: Compiler and installer (Windows)
     runs-on: windows-latest
