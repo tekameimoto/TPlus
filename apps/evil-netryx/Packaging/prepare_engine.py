@@ -280,8 +280,11 @@ else:
     )
     source = replace_once(
         source,
-        "                def on_done():\n                    self._set_status(f\\"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!\\")",
-        "                def on_done():\n                    self.encoder_var.set(ACTIVE_ENCODER)\n                    self._set_status(f\\"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!\\")",
+        '''                def on_done():
+                    self._set_status(f"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!")''',
+        '''                def on_done():
+                    self.encoder_var.set(ACTIVE_ENCODER)
+                    self._set_status(f"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!")''',
         "imported index encoder display",
     )
 
