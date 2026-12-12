@@ -72,6 +72,67 @@ jobs:
           ! grep -q '("Try the demo",' "$ENGINE/test_super.py"
           ! grep -q '("Step 1 · Community Hub",' "$ENGINE/test_super.py"
           grep -q 'T+ Loco' "$ENGINE/test_super.py"
+          grep -q '_BUNDLED_VPR_REPO' "$ENGINE/mixvpr_utils.py"
+          grep -q 'index_id.startswith(".")' "$ENGINE/test_super.py"
+          grep -q 'metadata.npz is missing' "$ENGINE/test_super.py"
+          python -m pip install numpy
+          PYTHONPATH="$ENGINE" python - <<'PY'
+          import io, json, tempfile, zipfile
+          from pathlib import Path
+          import numpy as np
+          from netryx_hub import create_bundle, extract_bundle
+
+          root = Path(tempfile.mkdtemp(prefix="tplus-loco-bundle-test-"))
+          source = root / "source-index"
+          source.mkdir()
+          np.save(source / "mixvpr_descriptors.npy", np.ones((2, 512), dtype=np.float32))
+          np.savez_compressed(
+              source / "metadata.npz",
+              lats=np.array([37.0, 37.0001], dtype=np.float32),
+              lons=np.array([-122.0, -122.0001], dtype=np.float32),
+              headings=np.array([0, 90], dtype=np.int16),
+              panoids=np.array(["pano-a", "pano-b"], dtype=object),
+              paths=np.array(["pano-a_0.npz", "pano-b_90.npz"], dtype=object),
+          )
+          bundle = root / "mixvpr.netryx"
+          _, exported = create_bundle(
+              str(source), str(bundle), "MixVPR smoke test", "test bundle",
+              37.0, -122.0, 1.0,
+          )
+          assert exported["descriptor_model"] == "MixVPR"
+          assert exported["raw_descriptor_dim"] == 512
+          with zipfile.ZipFile(bundle) as zf:
+              archived_manifest = json.loads(zf.read("manifest.json"))
+              assert archived_manifest["descriptor_model"] == "MixVPR"
+
+          data = root / "data"
+          imported = extract_bundle(str(bundle), str(data))
+          index_dir = data / "indexes" / imported["index_id"]
+          assert (index_dir / "mixvpr_descriptors.npy").is_file()
+          assert not (index_dir / "megaloc_descriptors.npy").exists()
+          try:
+              extract_bundle(str(bundle), str(data))
+          except FileExistsError:
+              pass
+          else:
+              raise AssertionError("Duplicate index import was not rejected")
+
+          with zipfile.ZipFile(bundle) as original:
+              entries = {name: original.read(name) for name in original.namelist()}
+          malicious_manifest = json.loads(entries["manifest.json"])
+          malicious_manifest["index_id"] = "../../escape"
+          entries["manifest.json"] = json.dumps(malicious_manifest).encode()
+          malicious = root / "malicious.netryx"
+          with zipfile.ZipFile(malicious, "w", zipfile.ZIP_DEFLATED) as zf:
+              for name, content in entries.items():
+                  zf.writestr(name, content)
+          safe_root = root / "safe-data"
+          safe_import = extract_bundle(str(malicious), str(safe_root))
+          assert safe_import["index_id"] != "../../escape"
+          assert (safe_root / "indexes" / safe_import["index_id"]).is_dir()
+          assert not (root / "escape").exists()
+          print("T+ Loco local bundle smoke tests passed.")
+          PY
   windows:
     name: Compiler and installer (Windows)
     runs-on: windows-latest
