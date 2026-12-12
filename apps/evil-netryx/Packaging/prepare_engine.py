@@ -181,7 +181,6 @@ else:
     ui_branding = {
         '"Welcome to Netryx Astra"': '"Welcome to T+ Loco"',
         '"Netryx finds where a street-level photo was taken by comparing it with "': '"T+ Loco finds where a street-level photo was taken by comparing it with "',
-        '"The quickest way to see Netryx work: this loads a small sample index of "': '"The quickest way to see T+ Loco work: this loads a small sample index of "',
         '"Create an index: build an index for a new area yourself. Netryx downloads "': '"Create an index: build an index for a new area yourself. T+ Loco downloads "',
         'win.title("Netryx tour")': 'win.title("T+ Loco tour")',
         '"Quit Netryx?"': '"Quit T+ Loco?"',
