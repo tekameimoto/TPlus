@@ -60,7 +60,7 @@ struct SplashView: View {
     private func launchEngine() {
         guard !launched else { return }
         let resources = Bundle.main.resourceURL!
-        let engine = resources.appendingPathComponent("NetryxEngine", isDirectory: true)
+        let engine = resources.appendingPathComponent("TPlusLocoEngine", isDirectory: true)
         let script = engine.appendingPathComponent("test_super.py")
         let python = engine.appendingPathComponent("venv/bin/python")
         guard FileManager.default.isExecutableFile(atPath: python.path),
