@@ -466,7 +466,12 @@ else:
         ENCODER_USES_PCA = True'''
     new_load_encoder = '''    legacy_misnamed_mixvpr = False
     if encoder == "mixvpr" and not mixvpr_exists and megaloc_exists:
-        stored_dim = int(np.load(megaloc_path, mmap_mode="r").shape[1])
+        legacy_descriptors = np.load(megaloc_path, mmap_mode="r")
+        if legacy_descriptors.ndim != 2:
+            raise ValueError(
+                f"Index {index_id} has malformed legacy descriptors: expected a 2D matrix, got shape {legacy_descriptors.shape}."
+            )
+        stored_dim = int(legacy_descriptors.shape[1])
         if stored_dim in (512, 4096):
             legacy_misnamed_mixvpr = True
             print(f"[INDEX] Recovered legacy MixVPR descriptors stored under the old MegaLoc filename.")
