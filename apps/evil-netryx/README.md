@@ -36,7 +36,7 @@ No original developer-owned private API endpoint was identified in the reviewed 
 - The upstream MegaLoc model repository through PyTorch Hub on first model download.
 - Google Drive for optional MixVPR weights.
 
-The original Community Hub's public Hugging Face namespace/demo dataset is still referenced by the upstream Community Hub feature. This build does not silently replace those services with a T+ server. Removing that Community Hub integration entirely would also remove its remote browse/download/upload feature; local index creation and local bundle import/export are separate.
+The packaged T+ Loco build disables the upstream sample demo and remote Community Hub browse/search/download/upload actions, so it does not contact the original Netryx community namespace. Local index creation and local .netryx import/export remain enabled. Google Street View and upstream model-hosting services remain external dependencies because the geolocation pipeline requires their public data/model endpoints.
 
 ## Runtime note
 This is a private same-Mac build, not yet a portable or notarized distribution. The copied Python virtual environment may contain machine-specific interpreter paths. The app must be built and tested on the Mac that will run it. Model downloads may still be required on first use.
