@@ -12,10 +12,10 @@ Status: active private macOS packaging project on `evil-netryx-ui`. The SwiftUI 
 ## Implemented packaging behavior
 - Builds into a temporary staging directory and replaces the previous app only after validation.
 - Uses the engine's existing Python 3.10–3.12 virtual environment.
-- Checks core local runtime imports without requiring the disabled remote Hub package.
+- Checks core local runtime imports, including `huggingface_hub` for MASt3R model downloads; remote Community Hub actions remain disabled.
 - Applies branding and data-path edits only to the packaged engine copy.
 - Stores app settings, indexes, and MixVPR weights in `~/Library/Application Support/T+ Loco/`.
-- Disables the hosted sample demo and remote Community Hub browse/search/download/upload controls.
+- Disables the hosted sample demo and remote Community Hub browse/search/download/upload controls; repairs local MixVPR bundle export and makes bundle import path-safe and staged.
 - Keeps local `.netryx` bundle import/export available and preserves upstream attribution.
 - Excludes generated indexes, caches, logs, and MixVPR weights from the app bundle.
 
