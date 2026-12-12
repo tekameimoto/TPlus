@@ -76,13 +76,20 @@ struct SplashView: View {
             environment["TPLUS_LOCO_DATA_DIR"] = support.path
             environment["PYTHONUNBUFFERED"] = "1"
 
+            let logURL = support.appendingPathComponent("loco.log")
+            if !FileManager.default.fileExists(atPath: logURL.path) {
+                FileManager.default.createFile(atPath: logURL.path, contents: nil)
+            }
+            let logHandle = try FileHandle(forWritingTo: logURL)
+            try logHandle.seekToEnd()
+
             let task = Process()
             task.executableURL = python
             task.arguments = [script.path]
             task.currentDirectoryURL = engine
             task.environment = environment
-            task.standardOutput = FileHandle.standardOutput
-            task.standardError = FileHandle.standardError
+            task.standardOutput = logHandle
+            task.standardError = logHandle
             try task.run()
             launched = true
             NSApp.terminate(nil)
