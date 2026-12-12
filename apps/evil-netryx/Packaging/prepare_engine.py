@@ -322,6 +322,21 @@ else:
         "clear stale search results",
     )
 
+    source = replace_once(
+        source,
+        '''            with open(manifest_path, "r") as f:
+                manifest = json.load(f)
+
+            manifest["path"] = index_path''',
+        '''            with open(manifest_path, "r") as f:
+                manifest = json.load(f)
+            if not isinstance(manifest, dict):
+                continue
+
+            manifest["path"] = index_path''',
+        "skip non-object index manifests",
+    )
+
     # Ignore hidden/incomplete import staging directories and malformed indexes.
     source = replace_once(
         source,
