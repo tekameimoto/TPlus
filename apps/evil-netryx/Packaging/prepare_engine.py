@@ -271,8 +271,12 @@ else:
     )
     source = replace_once(
         source,
-        "        build_compact_index(status=build_status)\n        q.put(('status', f\\"Done! Index ready. {total_extracted} new entries added.\\"))",
-        "        built = build_compact_index(status=build_status)\n        if not built:\n            raise RuntimeError(\\"Index creation produced no usable entries. Check panorama coverage, downloads, and coordinate metadata.\\")\n        q.put(('status', f\\"Done! Index ready. {total_extracted} new entries added.\\"))",
+        '''        build_compact_index(status=build_status)
+        q.put(('status', f"Done! Index ready. {total_extracted} new entries added."))''',
+        '''        built = build_compact_index(status=build_status)
+        if not built:
+            raise RuntimeError("Index creation produced no usable entries. Check panorama coverage, downloads, and coordinate metadata.")
+        q.put(('status', f"Done! Index ready. {total_extracted} new entries added."))''',
         "index build result handling",
     )
 
