@@ -59,7 +59,10 @@ struct SplashView: View {
 
     private func launchEngine() {
         guard !launched else { return }
-        let resources = Bundle.main.resourceURL!
+        guard let resources = Bundle.main.resourceURL else {
+            showError("The T+ Loco app bundle has no Resources directory.")
+            return
+        }
         let engine = resources.appendingPathComponent("TPlusLocoEngine", isDirectory: true)
         let script = engine.appendingPathComponent("test_super.py")
         let python = engine.appendingPathComponent("venv/bin/python")
@@ -77,8 +80,19 @@ struct SplashView: View {
             environment["PYTHONUNBUFFERED"] = "1"
 
             let logURL = support.appendingPathComponent("loco.log")
+            // Keep diagnostics bounded so repeated failed launches cannot fill the disk.
+            if let attributes = try? FileManager.default.attributesOfItem(atPath: logURL.path),
+               let size = attributes[.size] as? NSNumber,
+               size.int64Value > 10 * 1024 * 1024 {
+                let previousLog = support.appendingPathComponent("loco.log.1")
+                try? FileManager.default.removeItem(at: previousLog)
+                try FileManager.default.moveItem(at: logURL, to: previousLog)
+            }
             if !FileManager.default.fileExists(atPath: logURL.path) {
-                FileManager.default.createFile(atPath: logURL.path, contents: nil)
+                guard FileManager.default.createFile(atPath: logURL.path, contents: nil) else {
+                    throw NSError(domain: "TPlusLoco", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "Could not create the T+ Loco log file."])
+                }
             }
             let logHandle = try FileHandle(forWritingTo: logURL)
             try logHandle.seekToEnd()
