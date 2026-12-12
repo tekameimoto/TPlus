@@ -20,10 +20,10 @@ The output is `T+ Loco.app` at the T+ repository root. Runtime diagnostics are w
 
 The builder:
 - Builds in a staging directory and preserves the previous app unless the new bundle passes validation.
-- Checks core Python/Tkinter/PyTorch dependencies without requiring the disabled remote Community Hub package.
+- Checks Python/Tkinter/PyTorch dependencies and `huggingface_hub` for MASt3R model downloads. No Community Hub account or user token is required.
 - Excludes Git metadata, generated index data, caches, logs, and MixVPR weights from the app bundle.
 - Copies a sibling MASt3R checkout when present.
-- Patches only the staged engine copy, then syntax-checks the patched Python files and validates the app bundle plist.
+- Patches only the staged engine copy, then syntax-checks the engine, local bundle helpers, and MixVPR module before validating the app bundle plist.
 
 ## Data and settings
 
@@ -35,7 +35,7 @@ The packaged engine no longer falls back to the old external-drive path or write
 
 ## Network boundaries
 
-The packaged build disables the upstream hosted sample demo and remote Community Hub browse/search/download/upload actions. Local index creation and local `.netryx` import/export remain enabled.
+The packaged build disables the upstream hosted sample demo and remote Community Hub browse/search/download/upload actions. Local `.netryx` export now supports both MegaLoc and MixVPR indexes; imports validate required files, sanitize index IDs, and publish extracted indexes only after a complete successful extraction.
 
 T+ Loco is not fully offline. Depending on the selected model and workflow, it may still use Google Street View/map imagery, Hugging Face or PyTorch Hub model downloads, and Google Drive for optional MixVPR weights. These are third-party service dependencies, not the original Community Hub feature.
 
