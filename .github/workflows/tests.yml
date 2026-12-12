@@ -140,6 +140,30 @@ jobs:
           assert (safe_root / "indexes" / safe_import["index_id"]).is_dir()
           assert not (safe_root / "escape").exists()
           assert not (root / "escape").exists()
+
+          # Backward compatibility: old builds mislabeled 512-dim MixVPR data
+          # by storing it under megaloc_descriptors.npy.
+          legacy = root / "legacy-index"
+          legacy.mkdir()
+          np.save(legacy / "megaloc_descriptors.npy", np.ones((2, 512), dtype=np.float32))
+          np.savez_compressed(
+              legacy / "metadata.npz",
+              lats=np.array([37.0, 37.0001], dtype=np.float32),
+              lons=np.array([-122.0, -122.0001], dtype=np.float32),
+              headings=np.array([0, 90], dtype=np.int16),
+              panoids=np.array(["legacy-a", "legacy-b"], dtype=object),
+              paths=np.array(["legacy-a_0.npz", "legacy-b_90.npz"], dtype=object),
+          )
+          (legacy / "manifest.json").write_text(json.dumps({"descriptor_model": "mixvpr"}))
+          legacy_bundle = root / "legacy-mixvpr.netryx"
+          _, legacy_export = create_bundle(
+              str(legacy), str(legacy_bundle), "Legacy MixVPR", "compatibility test",
+              37.0, -122.0, 1.0,
+          )
+          assert legacy_export["descriptor_model"] == "MixVPR"
+          legacy_import = extract_bundle(str(legacy_bundle), str(root / "legacy-data"))
+          legacy_target = root / "legacy-data" / "indexes" / legacy_import["index_id"]
+          assert (legacy_target / "mixvpr_descriptors.npy").is_file()
           print("T+ Loco local bundle smoke tests passed.")
           PY
   windows:
