@@ -130,6 +130,7 @@ jobs:
           safe_import = extract_bundle(str(malicious), str(safe_root))
           assert safe_import["index_id"] != "../../escape"
           assert (safe_root / "indexes" / safe_import["index_id"]).is_dir()
+          assert not (safe_root / "escape").exists()
           assert not (root / "escape").exists()
           print("T+ Loco local bundle smoke tests passed.")
           PY
