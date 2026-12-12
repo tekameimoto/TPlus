@@ -452,9 +452,9 @@ _VPR_REPO = (
     hub_source = hub_source[:hash_start] + hub_source[hash_end:]
     hash_block = hash_block.replace("open(output_path, 'rb')", "open(staged_bundle, 'rb')")
     hash_block = hash_block.replace("os.path.getsize(output_path)", "os.path.getsize(staged_bundle)")
-    hash_block += "    os.replace(staged_bundle, output_path)\\n"
-    hash_block = "\\n".join(("    " + line if line else line) for line in hash_block.rstrip().splitlines()) + "\\n"
-    finally_marker = "    finally:\\n        shutil.rmtree(tmp_dir, ignore_errors=True)\\n"
+    hash_block += "    os.replace(staged_bundle, output_path)\n"
+    hash_block = "\n".join(("    " + line if line else line) for line in hash_block.rstrip().splitlines()) + "\n"
+    finally_marker = "    finally:\n        shutil.rmtree(tmp_dir, ignore_errors=True)\n"
     finally_pos = hub_source.index(finally_marker, bundle_start)
     hub_source = hub_source[:finally_pos] + hash_block + hub_source[finally_pos:]
 
