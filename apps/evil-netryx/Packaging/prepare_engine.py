@@ -248,6 +248,43 @@ else:
               "4. Paste it into the token field in the sidebar.\\n\\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
+    # Loading an index must also synchronize the encoder used by the NEXT
+    # indexing run. Upstream load_index() changed ACTIVE_ENCODER but left the
+    # batch encoder and parts directory stale, which could mix descriptors.
+    source = replace_once(
+        source,
+        "    global ACTIVE_ENCODER\n    global ENCODER_USES_PCA\n",
+        "    global ACTIVE_ENCODER\n    global ENCODER_USES_PCA\n    global MEGALOC_PARTS_DIR\n    global _BATCH_ENCODE\n",
+        "load-index encoder globals",
+    )
+    old_encoder_sync = '''    ACTIVE_ENCODER = encoder
+    COMPACT_INDEX_DIR = index_path'''
+    new_encoder_sync = '''    if encoder == "mixvpr":
+        import mixvpr_utils as _MX
+        MEGALOC_PARTS_DIR = os.path.join(DATA_DIR, "mixvpr_parts")
+        _BATCH_ENCODE = _MX.batch_extract_mixvpr
+        ENCODER_USES_PCA = False
+    else:
+        MEGALOC_PARTS_DIR = os.path.join(DATA_DIR, "megaloc_parts")
+        _BATCH_ENCODE = batch_extract_megaloc
+        ENCODER_USES_PCA = True
+    os.makedirs(MEGALOC_PARTS_DIR, exist_ok=True)
+    ACTIVE_ENCODER = encoder
+    COMPACT_INDEX_DIR = index_path'''
+    source = replace_once(source, old_encoder_sync, new_encoder_sync, "load-index encoder synchronization")
+    source = replace_once(
+        source,
+        "            loaded_manifest = load_index(picked_ids[0])",
+        "            loaded_manifest = load_index(picked_ids[0])\n            self.encoder_var.set(ACTIVE_ENCODER)",
+        "index selector encoder display",
+    )
+    source = replace_once(
+        source,
+        "                def on_done():\n                    self._set_status(f\\"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!\\")",
+        "                def on_done():\n                    self.encoder_var.set(ACTIVE_ENCODER)\n                    self._set_status(f\\"✅ Imported: {manifest.get('name', 'Unknown')} — Ready to search!\\")",
+        "imported index encoder display",
+    )
+
     # Correct the upstream index builder's encoder-specific output naming.
     # MixVPR descriptors must never be written under the MegaLoc filename, and
     # already-compact MixVPR descriptors must not be PCA-reduced a second time.
