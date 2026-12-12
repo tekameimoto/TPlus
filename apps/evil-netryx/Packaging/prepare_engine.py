@@ -426,6 +426,38 @@ _VPR_REPO = (
         ) else "MixVPR",'''
     hub_source = replace_once(hub_source, old_model, '        "descriptor_model": descriptor_model,', "bundle model metadata")
 
+    # Export to a temporary archive and atomically replace the chosen file only
+    # after the ZIP is complete and its checksum has been computed.
+    hub_source = replace_once(
+        hub_source,
+        '''    tmp_dir = tempfile.mkdtemp(prefix="netryx_bundle_",
+                               dir=os.path.dirname(os.path.abspath(output_path)) or None)
+    try:''',
+        '''    tmp_dir = tempfile.mkdtemp(prefix="netryx_bundle_",
+                               dir=os.path.dirname(os.path.abspath(output_path)) or None)
+    staged_bundle = os.path.join(tmp_dir, "bundle.netryx")
+    try:''',
+        "stage local bundle export",
+    )
+    hub_source = replace_once(
+        hub_source,
+        "with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as zf:",
+        "with zipfile.ZipFile(staged_bundle, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as zf:",
+        "write staged local bundle",
+    )
+    bundle_start = hub_source.index("def create_bundle(")
+    hash_start = hub_source.index("    # Compute SHA256 (streamed", bundle_start)
+    hash_end = hub_source.index("    size_mb =", hash_start)
+    hash_block = hub_source[hash_start:hash_end]
+    hub_source = hub_source[:hash_start] + hub_source[hash_end:]
+    hash_block = hash_block.replace("open(output_path, 'rb')", "open(staged_bundle, 'rb')")
+    hash_block = hash_block.replace("os.path.getsize(output_path)", "os.path.getsize(staged_bundle)")
+    hash_block += "    os.replace(staged_bundle, output_path)\\n"
+    hash_block = "\\n".join(("    " + line if line else line) for line in hash_block.rstrip().splitlines()) + "\\n"
+    finally_marker = "    finally:\\n        shutil.rmtree(tmp_dir, ignore_errors=True)\\n"
+    finally_pos = hub_source.index(finally_marker, bundle_start)
+    hub_source = hub_source[:finally_pos] + hash_block + hub_source[finally_pos:]
+
     extract_start = hub_source.index("def extract_bundle(")
     extract_end = hub_source.index("# ─────────────────────────────────────────────────────────────────\n# Hugging Face Hub integration", extract_start)
     safe_extract = '''def extract_bundle(bundle_path, index_dir):
