@@ -377,6 +377,17 @@ if _TPLUS_DATA:
 else:
     MODELS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "T+ Loco", "models_mixvpr")'''
         mixvpr_source = replace_once(mixvpr_source, old_models, new_models, "MixVPR data directory")
+        mixvpr_source = replace_once(
+            mixvpr_source,
+            '_VPR_REPO = os.path.join(torch.hub.get_dir(), "gmberton_VPR-methods-evaluation_master")',
+            '''_BUNDLED_VPR_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "vpr-methods"))
+_VPR_REPO = (
+    _BUNDLED_VPR_REPO
+    if os.path.isdir(os.path.join(_BUNDLED_VPR_REPO, "vpr_models"))
+    else os.path.join(torch.hub.get_dir(), "gmberton_VPR-methods-evaluation_master")
+)''',
+            "bundled MixVPR architecture path",
+        )
 
     # Patch local bundle helpers in the packaged copy only. This fixes MixVPR
     # export discovery and prevents untrusted bundle IDs from escaping indexes/.
