@@ -164,7 +164,7 @@ else:
     source = replace_once(source, demo_tour, "", "disabled demo tour step")
     hub_tour = '''            ("Step 1 · Community Hub",
              "The quickest way to start: download a ready-made index that someone else "
-             "built, such as New York or Moscow.\\n\\n"
+             "built, such as New York or Moscow.\n\n"
              "Once downloaded it becomes the active index, and its area fills in step 2.",
              lambda: self.hub_btn),
 '''
@@ -231,21 +231,21 @@ else:
     source = replace_once(
         source,
         '"• **Community Hub**: Browse and download pre-built city indexes directly into your local database. This saves you hours of processing time.\\n\\n"',
-        '"• **Local bundles**: Import and export compatible .netryx index files without an account.\\n\\n"',
+        '"• **Local bundles**: Import and export compatible .netryx index files without an account.\n\n"',
         "help guide local bundles",
     )
     source = replace_once(
         source,
-        '"• **Contributing**: Have a GPU and the time to index your neighborhood? Use the \'Upload\' button in the Community Hub to share your index with the world.\\n\\n"',
+        '"• **Contributing**: Have a GPU and the time to index your neighborhood? Use the \'Upload\' button in the Community Hub to share your index with the world.\n\n"',
         "",
         "help guide remote contribution",
     )
-    token_help = '''              "### Hugging Face Tokens\\n"
-              "To upload and contribute city indexes, you need a Hugging Face Access Token:\\n"
-              "1. Create a free account at [huggingface.co](https://huggingface.co).\\n"
-              "2. Go to **Settings > Access Tokens**.\\n"
-              "3. Create a new token with **'Write'** permissions.\\n"
-              "4. Paste it into the token field in the sidebar.\\n\\n"'''
+    token_help = '''              "### Hugging Face Tokens\n"
+              "To upload and contribute city indexes, you need a Hugging Face Access Token:\n"
+              "1. Create a free account at [huggingface.co](https://huggingface.co).\n"
+              "2. Go to **Settings > Access Tokens**.\n"
+              "3. Create a new token with **'Write'** permissions.\n"
+              "4. Paste it into the token field in the sidebar.\n\n"'''
     source = replace_once(source, token_help, "", "help guide remote token instructions")
 
     mixvpr_file = engine / "mixvpr_utils.py"
